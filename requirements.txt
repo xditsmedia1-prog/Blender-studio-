@@ -1,0 +1,2 @@
+# Host pipeline dependencies (Blender bundles its own Python + bpy runtime).
+pytest>=8.0.0

@@ -1,0 +1,23 @@
+# Python & host cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Blender scratch & backups
+*.blend1
+*.blend2
+*.exr
+*.tmp
+
+# Heavy binary outputs & downloaded models
+renders/
+output/
+assets/*.glb
+assets/*.gltf
+assets/*.blend
+assets/*.hdr
+assets/*.exr
+projects/**/renders/
+projects/**/output/
