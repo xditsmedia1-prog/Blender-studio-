@@ -1,0 +1,73 @@
+{
+  "title": "How Modular Energy Works",
+  "aspect": "9:16",
+  "mood": "bright_studio",
+  "style": "vibrant_lowpoly",
+  "fps": 30,
+  "assets": [
+    {
+      "name": "ExplainerBot",
+      "path": "assets/demo_bot.glb",
+      "target_height": 1.65,
+      "location": [0.0, 0.0, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "ground_z": 0.0,
+      "anim_start_frame": 1,
+      "loop_animation": true,
+      "material_mode": "adapt",
+      "add_accent_lights": true
+    }
+  ],
+  "beats": [
+    {
+      "beat_id": "beat_01_intro",
+      "start_sec": 0.0,
+      "end_sec": 1.5,
+      "caption": "Meet your modular 3D hero.",
+      "camera": {
+        "location": [-1.8, -3.6, 1.45],
+        "target": [0.0, 0.0, 0.95],
+        "lens_mm": 30.0,
+        "end_location": [-1.3, -3.3, 1.38],
+        "end_lens_mm": 32.0
+      },
+      "prop_cues": [
+        { "name": "HeroBackdropRing", "action": "show", "at_offset_sec": 0.0 }
+      ]
+    },
+    {
+      "beat_id": "beat_02_core",
+      "start_sec": 1.5,
+      "end_sec": 3.0,
+      "caption": "Energy cores pop in on beat.",
+      "camera": {
+        "location": [1.55, -2.55, 1.15],
+        "target": [-0.25, 0.05, 0.90],
+        "lens_mm": 34.0
+      },
+      "prop_cues": [
+        { "name": "EnergyOrb", "action": "pop_in", "at_offset_sec": 0.05, "duration_sec": 0.25 },
+        { "name": "DataPillarA", "action": "pop_in", "at_offset_sec": 0.20, "duration_sec": 0.25 }
+      ]
+    },
+    {
+      "beat_id": "beat_03_scale",
+      "start_sec": 3.0,
+      "end_sec": 4.5,
+      "caption": "Ready for daylight, studio, or retro.",
+      "camera": {
+        "location": [0.45, -3.85, 1.75],
+        "target": [0.15, 0.05, 0.85],
+        "lens_mm": 28.0,
+        "end_location": [0.0, -4.15, 1.85],
+        "end_lens_mm": 26.0
+      },
+      "prop_cues": [
+        { "name": "DataPillarB", "action": "pop_in", "at_offset_sec": 0.10, "duration_sec": 0.25 }
+      ]
+    }
+  ],
+  "extra": {
+    "demo_props": true
+  }
+}

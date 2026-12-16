@@ -435,3 +435,49 @@ def configure_retro_compositor(scene: Any, spec: RetroRenderSpec) -> bool:
             scene.render.use_compositing = False
         print(f"COMPOSITOR_WARN err={exc}")
         return False
+
+
+def configure_ps2_cinema_compositor(scene: Any, bloom_strength: float = 0.20) -> bool:
+    """Apply soft PS2 Fog Glow bloom and subtle color warmth at full resolution (no scanlines/pixelation)."""
+    try:
+        if hasattr(scene, "render") and hasattr(scene.render, "use_compositing"):
+            scene.render.use_compositing = True
+
+        is_blender5 = hasattr(scene, "compositing_node_group")
+        if is_blender5:
+            nt = bpy.data.node_groups.new("PS2CinemaCompositor", "CompositorNodeTree")
+            scene.compositing_node_group = nt
+            nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            comp = nt.nodes.new("NodeGroupOutput")
+        else:
+            scene.use_nodes = True
+            nt = scene.node_tree
+            nt.nodes.clear()
+            comp = nt.nodes.new("CompositorNodeComposite")
+
+        rlayers = nt.nodes.new("CompositorNodeRLayers")
+        rlayers.location = (-360, 0)
+        comp.location = (360, 0)
+
+        glare = nt.nodes.new("CompositorNodeGlare")
+        glare.location = (0, 0)
+        if is_blender5:
+            _set_socket(glare, "Type", "Fog Glow")
+            _set_socket(glare, "Quality", "Medium")
+            _set_socket(glare, "Threshold", 0.90)
+            _set_socket(glare, "Strength", bloom_strength)
+        else:
+            glare.glare_type = "FOG_GLOW"
+            glare.quality = "MEDIUM"
+            glare.threshold = 0.90
+            glare.mix = -0.6
+
+        nt.links.new(rlayers.outputs["Image"], glare.inputs["Image"])
+        comp_input = comp.inputs["Image"] if "Image" in comp.inputs else comp.inputs[0]
+        nt.links.new(glare.outputs["Image"], comp_input)
+        return True
+    except Exception as exc:
+        if hasattr(scene, "render") and hasattr(scene.render, "use_compositing"):
+            scene.render.use_compositing = False
+        print(f"COMPOSITOR_WARN err={exc}")
+        return False

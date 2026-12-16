@@ -20,4 +20,6 @@ assets/*.blend
 assets/*.hdr
 assets/*.exr
 projects/**/renders/
+projects/**/renders*/
 projects/**/output/
+reference/
