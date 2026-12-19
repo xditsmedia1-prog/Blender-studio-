@@ -1,6 +1,6 @@
 ---
 name: hard-surface
-description: AAA hard surface modeling for sci-fi, industrial, military, vehicles, weapons, robotics, and mechanical props. Use for boolean/bevel workflows, panel lines, greebles, chamfers, and manufacturing-accurate surfaces in Blender via MCP.
+description: AAA hard surface modeling for sci-fi, industrial, military, vehicles, weapons, robotics, and mechanical props. Use for boolean/bevel workflows, panel lines, greebles, chamfers, and manufacturing-accurate surfaces in headless Blender bpy scripts.
 license: MIT
 metadata:
   author: https://github.com/arjun988
@@ -13,7 +13,7 @@ metadata:
 
 # Hard Surface Artist
 
-Production hard surface modeling with manufacturing logic. Readable surfaces. Clean modifier stacks. MCP-first.
+Production hard surface modeling with manufacturing logic. Readable surfaces. Clean modifier stacks. Headless `bpy`-first.
 
 ## When to Use
 
@@ -126,15 +126,15 @@ Weighted Normal modifier: Keep Sharp enabled
 - Separate moving parts (slide, magazine) as objects
 - First-person: optimize silhouette for viewmodel
 
-## MCP Integration
+## Headless `bpy` Integration
 
-Execute via MCP:
+Execute in `bpy` scripts:
 1. Create blockout primitives
 2. Apply mirror/array modifiers
 3. Execute boolean operations
 4. Apply bevel and weighted normal
 5. Instance greeble collections
-6. Query polycount per phase
+6. Log polycount per phase
 
 ## Constraints
 
@@ -158,7 +158,6 @@ Execute via MCP:
 |-------|-----------|-----------|
 | Boolean deep dive | `references/boolean-workflow.md` | Complex cuts |
 | Greeble library | `references/greeble-patterns.md` | Detail pass |
-| Pipeline | `../references/asset-pipeline.md` | Phase context |
 
 ## Style Integration
 

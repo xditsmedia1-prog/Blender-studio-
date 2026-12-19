@@ -1,6 +1,6 @@
 ---
 name: compositing
-description: Blender compositor workflows for beauty stacks, render passes, color grade, glare, and delivery outputs via MCP.
+description: Blender compositor workflows for beauty stacks, render passes, color grade, glare, and delivery outputs in headless bpy CLI pipelines.
 license: MIT
 metadata:
   author: https://github.com/arjun988

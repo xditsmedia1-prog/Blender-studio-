@@ -1,6 +1,6 @@
 ---
 name: lookdev
-description: Look development loop for Blender assets combining materials, lighting, camera, and screenshot comparison until shading reads correctly via MCP.
+description: Look development loop for Blender assets combining materials, lighting, camera, and still inspection until shading reads correctly in headless bpy pipelines.
 license: MIT
 metadata:
   author: https://github.com/arjun988

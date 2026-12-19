@@ -1,6 +1,6 @@
 ---
 name: camera-cinematography
-description: Cinematic camera work in Blender including framing, lenses, composition, camera animation, and shot language beyond basic rendering setup via MCP.
+description: Cinematic camera work in Blender including framing, lenses, composition, camera animation, and shot language in headless bpy CLI pipelines.
 license: MIT
 metadata:
   author: https://github.com/arjun988

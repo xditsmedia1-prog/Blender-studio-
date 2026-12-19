@@ -42,7 +42,7 @@ Readable silhouettes. Large shapes. Minimal polygons. Atmosphere over detail.
 | Tree | 200–800 |
 | Vehicle | 2,000–8,000 |
 
-See `../references/polycount-budgets.md` — apply 50–90% reduction.
+Apply 50–90% decimation via `AssetPlacementSpec.decimate_ratio` when adapting high-poly external assets.
 
 ## Modeling Approach
 
@@ -100,13 +100,13 @@ Before approving any asset:
 - Strong color blocking
 - Uncanny but low-detail characters
 
-## MCP Integration
+## Headless `bpy` Integration
 
-1. Create low-poly blockouts via MCP
-2. Enforce face count limits via MCP queries
-3. Assign flat materials via MCP
-4. Validate triangle budgets continuously
-5. Skip subdiv/bevel modifiers entirely
+1. Create low-poly blockouts via `bmesh` / `bpy.ops.mesh`
+2. Enforce face count limits via `DECIMATE` modifiers
+3. Assign quantized materials with `Closest` texture interpolation
+4. Validate triangle budgets in preview logs
+5. Skip subdiv/micro-bevel modifiers on strict PS1 props
 
 ## Constraints
 
@@ -129,4 +129,3 @@ Before approving any asset:
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
 | PS1 techniques | `references/ps1-aesthetic.md` | Retro authentic look |
-| Asset budgets | `../references/polycount-budgets.md` | Budget setting |

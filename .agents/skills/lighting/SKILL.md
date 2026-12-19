@@ -1,6 +1,6 @@
 ---
 name: lighting
-description: Cinematic and game lighting in Blender including three-point lighting, HDRI, horror lighting, volumetrics, rim lighting, and mood-driven illumination. Use for look development and scene atmosphere via MCP.
+description: Cinematic and game lighting in Blender including three-point lighting, HDRI, horror lighting, volumetrics, rim lighting, and mood-driven illumination in headless bpy pipelines.
 license: MIT
 metadata:
   author: https://github.com/arjun988
@@ -98,12 +98,12 @@ Anisotropy: 0.3–0.8 for visible light shafts
 | Dynamic | Real-time shadows | Ray traced |
 | Mood | Gameplay readability | Artistic freedom |
 
-## MCP Integration
+## Headless `bpy` Integration
 
-1. Create lights with naming convention via MCP
-2. Set color, intensity, angle via MCP
-3. Configure world HDRI via MCP
-4. Query light count and types
+1. Create lights with naming convention via `bpy.data.lights`
+2. Set color, intensity, angle in `MoodSpec` / `LightingSpec`
+3. Configure world sky/shader nodes cleanly
+4. Log light count and types during scene build
 5. Organize in `COL_Lights` collection
 
 ## Constraints
