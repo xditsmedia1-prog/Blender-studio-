@@ -1,0 +1,99 @@
+{
+  "title": "What If You Controlled Doom's Latveria Reactor?",
+  "aspect": "16:9",
+  "mood": "vibrant_daylight",
+  "style": "vibrant_lowpoly",
+  "caption_preset": "bold_reels",
+  "fps": 30,
+  "beats": [
+    {
+      "beat_id": "beat_01_presenter_hook",
+      "start_sec": 0.0,
+      "end_sec": 2.4,
+      "caption": "What if you controlled Doom's reactor?",
+      "camera": {
+        "location": [0.0, -3.15, 1.32],
+        "target": [0.0, 0.05, 1.12],
+        "lens_mm": 36.0,
+        "end_location": [-0.08, -2.95, 1.30],
+        "end_lens_mm": 39.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.004
+      },
+      "prop_cues": [
+        { "name": "LatveriaMapSlab", "action": "hide", "at_offset_sec": 0.0 },
+        { "name": "PowerGridChartA", "action": "hide", "at_offset_sec": 0.0 },
+        { "name": "PowerGridChartB", "action": "hide", "at_offset_sec": 0.0 },
+        { "name": "PowerGridChartC", "action": "hide", "at_offset_sec": 0.0 },
+        { "name": "LatveriaReactorCore", "action": "show", "at_offset_sec": 0.0 }
+      ]
+    },
+    {
+      "beat_id": "beat_02_reactor_insert",
+      "start_sec": 2.4,
+      "end_sec": 4.8,
+      "caption": "Pure emerald fusion powers Latveria.",
+      "camera": {
+        "location": [0.38, -1.65, 1.24],
+        "target": [0.68, 0.0, 1.16],
+        "lens_mm": 46.0,
+        "end_location": [0.50, -1.48, 1.20],
+        "end_lens_mm": 52.0,
+        "easing": "BEZIER"
+      }
+    },
+    {
+      "beat_id": "beat_03_ots_power_surge",
+      "start_sec": 4.8,
+      "end_sec": 7.4,
+      "caption": "Until output spikes past 400 percent.",
+      "camera": {
+        "location": [-1.22, -1.16, 1.48],
+        "target": [0.68, -0.36, 0.85],
+        "lens_mm": 38.0,
+        "end_location": [-1.12, -1.04, 1.46],
+        "end_lens_mm": 41.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.004
+      },
+      "prop_cues": [
+        { "name": "LatveriaMapSlab", "action": "pop_in", "at_offset_sec": 0.05, "duration_sec": 0.25 },
+        { "name": "PowerGridChartA", "action": "pop_in", "at_offset_sec": 0.15, "duration_sec": 0.28 },
+        { "name": "PowerGridChartB", "action": "pop_in", "at_offset_sec": 0.40, "duration_sec": 0.28 },
+        { "name": "PowerGridChartC", "action": "pop_in", "at_offset_sec": 0.70, "duration_sec": 0.30 }
+      ]
+    },
+    {
+      "beat_id": "beat_04_closeup_decision",
+      "start_sec": 7.4,
+      "end_sec": 9.6,
+      "caption": "One wrong valve melts the valley.",
+      "camera": {
+        "location": [-0.14, -1.36, 1.66],
+        "target": [-0.78, 0.0, 1.63],
+        "lens_mm": 46.0,
+        "end_location": [-0.20, -1.24, 1.65],
+        "end_lens_mm": 50.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.005
+      }
+    },
+    {
+      "beat_id": "beat_05_wide_resolve",
+      "start_sec": 9.6,
+      "end_sec": 12.0,
+      "caption": "Would you pull the switch?",
+      "camera": {
+        "location": [-0.20, -2.75, 1.36],
+        "target": [0.0, 0.05, 1.05],
+        "lens_mm": 34.0,
+        "end_location": [0.05, -3.25, 1.48],
+        "end_lens_mm": 30.0,
+        "easing": "BEZIER"
+      }
+    }
+  ],
+  "extra": {
+    "whatif_reactor": true
+  }
+}
