@@ -1,0 +1,36 @@
+{
+  "_comment": "Illustrative contract for an imaginary brief. Its subject, look and numbers are NOT defaults: replace every value with the current project's own.",
+  "project": "example-cabin-dusk",
+  "fidelity": "high",
+  "deliverable": {"type": "clip", "resolution": [1920, 1080], "fps": 24, "frames": 72, "duration_s": 3},
+  "references": [
+    {"id": "R1", "source": "client_refs/interior_wide.jpg", "inspected": true, "purpose": "set density, materials and value hierarchy"},
+    {"id": "R2", "source": "client_refs/fireplace_close.mp4", "inspected": true, "purpose": "flame scale, flicker rate and light spill"}
+  ],
+  "criteria": [
+    {"id": "C1", "axis": "mass_scale", "observable": "door, chair and table heights read as human scale against the 1.7 m stand-in at delivery size", "evidence": ["still_full", "reference_side_by_side"], "reference_ids": ["R1"]},
+    {"id": "C2", "axis": "detail_macro", "observable": "log walls show individual logs with notched corners and real depth in silhouette", "evidence": ["clay", "still_full"], "reference_ids": ["R1"]},
+    {"id": "C3", "axis": "detail_meso", "observable": "window frames recessed with sills, mullions and contact shadows visible on 1:1 crop", "evidence": ["crop_1to1", "clay"], "reference_ids": ["R1"]},
+    {"id": "C4", "axis": "detail_micro", "observable": "wood grain scale matches plank width; scuffs concentrated at floor traffic paths and chair legs", "evidence": ["crop_1to1"], "reference_ids": ["R1"]},
+    {"id": "C5", "axis": "materials", "observable": "wood, iron, wool and glass separate by roughness and specular response under the key light", "evidence": ["crop_1to1", "still_full"], "reference_ids": ["R1"]},
+    {"id": "C6", "axis": "lighting", "observable": "fire is the dominant warm source; window fill is cooler and two stops lower on walls", "evidence": ["still_full", "probe"], "reference_ids": ["R1", "R2"]},
+    {"id": "C7", "axis": "composition", "observable": "foreground chair, midground table, background window form three distinct depth planes in the shot camera", "evidence": ["still_full"], "reference_ids": ["R1"]},
+    {"id": "C8", "axis": "fx", "observable": "flames rise from the logs, lick the back wall, flicker without strobing and cast moving light on nearby surfaces", "evidence": ["clip_realtime", "frames_dense"], "reference_ids": ["R2"]},
+    {"id": "C9", "axis": "delivery", "observable": "72 rendered frames at 1920x1080, encoded 24 fps, decoded frame count and duration verified", "evidence": ["metadata", "manifest"]}
+  ],
+  "assets": [
+    {"id": "walls", "role": "hero", "source": "procedural", "fidelity": "final"},
+    {"id": "armchair", "role": "support", "source": "library", "fidelity": "final", "license": "CC0", "provenance": "https://example.org/asset-page", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+    {"id": "stand_in_figure", "role": "support", "source": "procedural", "fidelity": "proxy", "replace_before_gate": "G2"}
+  ],
+  "gates": [
+    {"id": "G1", "stage": "baseline_still", "criteria": ["C1", "C2", "C3", "C4", "C5", "C6", "C7"], "owner": "client", "status": "PENDING"},
+    {"id": "G2", "stage": "integration_still", "criteria": ["C1", "C5", "C6", "C7"], "owner": "client", "status": "PENDING"},
+    {"id": "G3", "stage": "fx_test", "criteria": ["C8"], "owner": "client", "status": "PENDING", "temporal_review": {"reviewer": "client", "realtime_playback": false}},
+    {"id": "G4", "stage": "final", "criteria": ["C6", "C8", "C9"], "owner": "client", "status": "PENDING", "temporal_review": {"reviewer": "client", "realtime_playback": false}}
+  ],
+  "fx": [
+    {"id": "FX1", "class": "fire", "method": "simulation", "story_cause": "the character lights the fire; it must read as the room's only warm source", "source": "log surfaces", "forces": "buoyancy, chimney draft", "birth": "flame emission from log tops", "motion": "rising, curling toward the flue", "dissipation": "smoke fades within the firebox height", "scale_m": 0.6, "interactions": "moving light on walls and floor, reflection in window glass", "still_proof_gate": "G3", "microclip_gate": "G3", "cache": {"path": "cache/fx1_fire_v001", "deterministic": true}}
+  ],
+  "stop_points": ["after G1", "after G2", "after G3"]
+}

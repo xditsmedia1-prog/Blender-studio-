@@ -1,0 +1,75 @@
+{
+  "skills": {
+    "procedural-blender-animation": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "c6aea26fba29d82630f9c163db09d34d583184713a5f982f4686485c12d1f5c5",
+      "skillPath": "skills/procedural-blender-animation/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-body-animation": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "097e9c4b1b9b93a425d769970aa9d02073ee34bda66c0dc6e92270cab41100f1",
+      "skillPath": "skills/three-d-body-animation/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-finishing": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "693515f22676d2a588d1861c7f81a35f5865962a101dc94bd20223c827dbaab5",
+      "skillPath": "skills/three-d-finishing/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-hands-contacts": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "da9d80e19fb9907ac5e01c8421454a0fd072fd646ea97e776db3b1ddd953fdab",
+      "skillPath": "skills/three-d-hands-contacts/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-lookdev": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "2724f0d4d40c90a9a64186a9309828d39ff4f46536d56f79894b57762e2fad6a",
+      "skillPath": "skills/three-d-lookdev/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-mise-en-scene": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "ef860bbdbec7839559c36d2c80d54e61bc208d69d7f93430736f057549288191",
+      "skillPath": "skills/three-d-mise-en-scene/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-modeling": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "1722971a453b920bbdee1265472d0096e2bd7e9935db3793fe252e12c279ea67",
+      "skillPath": "skills/three-d-modeling/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-quality-review": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "bfb8fb3fdfd16f0ad5168d4cc7e87ee9e31a403ae4c8bb6caae4df34660c2e06",
+      "skillPath": "skills/three-d-quality-review/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-rigging": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "c4dec03f893857d1ba222053cea284704fc210a52658d5b38fc7281a201fd24f",
+      "skillPath": "skills/three-d-rigging/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "three-d-staging": {
+      "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
+      "computedHash": "962acc82495898ce3809298583fe9e83457983202dbc1a8abd863300280ecef8",
+      "skillPath": "skills/three-d-staging/SKILL.md",
+      "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

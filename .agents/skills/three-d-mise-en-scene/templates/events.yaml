@@ -1,0 +1,25 @@
+# events.yaml - narrative events (SOURCE time in seconds)
+# Read by scripts/edl_check.py. Values are a neutral example, not recommended thresholds.
+# Example film: a ball rolls toward a gate that is closing; does it pass?
+fps: 24
+events:
+  - id: gate_closing
+    intent: suspense            # see references/effects-repertoire.md
+    source_window_s: [2.0, 4.0]
+    targets: [gate, ball]
+    priority: high              # high=3, medium=2, low=1
+    required: true
+    min_read_s: 1.0             # minimum screen time showing the event (hypothesis to calibrate)
+    viewer_before: "sees a ball rolling, no stakes yet"
+    viewer_after: "knows the gate is closing and the ball may not make it"
+    success_question: "What could stop the ball?"
+  - id: ball_passes
+    intent: relief
+    source_window_s: [6.0, 6.5]
+    targets: [ball, gate_gap]
+    priority: high
+    required: true
+    min_read_s: 0.5
+    requires: [gate_closing]                # comprehension prerequisite (already shown)
+    reveal_not_before_event: gate_closing
+    success_question: "Did the ball get through, and how close was it?"

@@ -1,0 +1,46 @@
+# edl.yaml - edit decision list (SCREEN time `screen`, SOURCE time `source`, seconds)
+# Read by scripts/edl_check.py; --export-map writes frame -> (shot, take, tau),
+# --export-timeline writes the shared timeline (fps, frames, cuts, final shot) for titles.
+# One staging for the whole film: every shot, cut and retime carries a named effect and a prediction.
+fps: 24
+duration_s: [9.0, 10.5]      # budget (min, max) or a single value
+allow_backwards: false       # time reversals forbidden by default
+allow_repeat: false          # repeating the same source range
+rate_bounds: [0.15, 3.0]     # allowed play rates (0 = freeze, declare it with freeze: true)
+min_shot_s: 0.25             # shortest allowed shot (except declared flash: true)
+shots:
+  - id: S01
+    take: wide_static         # take name = camera defined by the staging script ('black' = black frame)
+    screen: [0.0, 2.5]
+    source: [0.0, 2.5]
+    intent: geography
+    prediction: "The viewer can say where the ball is heading and that a gate stands in its way."
+  - id: S02
+    take: gate_detail
+    screen: [2.5, 4.5]        # edges on the frame grid (4.5 s = frame 108 at 24 fps)
+    source: [2.5, 4.5]
+    events: [gate_closing]
+    intent: suspense
+    prediction: "The viewer can say the gate is closing before the ball arrives."
+  - id: S03
+    take: ball_follow
+    screen: [4.5, 6.0]
+    source: [4.5, 6.0]
+    intent: energy
+    prediction: "The viewer feels the ball accelerate toward a narrowing gap."
+  - id: S04
+    take: gap_insert
+    screen: [6.0, 7.5]
+    source: [6.0, 6.6]        # slow motion: 0.6 s of source over 1.5 s of screen = 0.4x
+    curve: linear             # linear | ease_in | ease_out | ease_in_out | [[u, v], ...] (0..1 -> 0..1); ease_* reaches 0x at the edges
+    events: [ball_passes]
+    intent: suspense
+    prediction: "The viewer can say how small the margin was."
+    justification_retiming: "Make the narrow pass readable; compare with a version at rate 1."
+  - id: S05
+    take: wide_end
+    screen: [7.5, 10.0]
+    source: [6.6, 9.1]
+    intent: relief
+    prediction: "The viewer can say the ball made it and the gate is now shut behind it."
+    note: "Final shot: keep an empty zone for titles (see the shared timeline)."
