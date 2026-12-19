@@ -28,21 +28,21 @@ Standalone `16:9` (`1920x1080`) & `9:16` (`1080x1920`) `30fps` 3D storytelling, 
 ### 1. Multi-Beat Storytelling / Explainer Demo
 Generate the sample `.glb` mascot fixture (once), preview across moods, or render with captions:
 ```powershell
-blender --background --factory-startup --python projects/explainer_demo/make_demo_glb.py
-blender --background --factory-startup --python src/blender_cinema/render_story.py -- --storyboard projects/explainer_demo/story.json --stage preview --mood bright_studio --still 60 --out-dir projects/explainer_demo/renders
+blender --background --factory-startup --enable-autoexec --python projects/explainer_demo/make_demo_glb.py
+blender --background --factory-startup --enable-autoexec --python src/blender_cinema/render_story.py -- --storyboard projects/explainer_demo/story.json --stage preview --mood bright_studio --still 60 --out-dir projects/explainer_demo/renders
 python -m src.blender_cinema.finish_video --frames-dir projects/explainer_demo/renders/frames --subtitles projects/explainer_demo/renders/captions.srt --aspect 9:16 --out projects/explainer_demo/output/explainer_9x16.mp4
 ```
 
 ### 2. PS1/PS2 Retro Bedroom Loop (`9:16` Reels or `16:9`)
 ```powershell
-blender --background --factory-startup --python src/blender_cinema/render_ps1_bedroom.py -- --stage preview --aspect 9:16 --still 45 --out-dir projects/ps1_bedroom_pilot/renders_9x16
-blender --background --factory-startup --python src/blender_cinema/render_ps1_bedroom.py -- --stage final --aspect 9:16 --start 1 --end 90 --out-dir projects/ps1_bedroom_pilot/renders_9x16
+blender --background --factory-startup --enable-autoexec --python src/blender_cinema/render_ps1_bedroom.py -- --stage preview --aspect 9:16 --still 45 --out-dir projects/ps1_bedroom_pilot/renders_9x16
+blender --background --factory-startup --enable-autoexec --python src/blender_cinema/render_ps1_bedroom.py -- --stage final --aspect 9:16 --start 1 --end 90 --out-dir projects/ps1_bedroom_pilot/renders_9x16
 python -m src.blender_cinema.finish_video --frames-dir projects/ps1_bedroom_pilot/renders_9x16/frames --out projects/ps1_bedroom_pilot/output/ps1_bedroom_9x16.mp4
 ```
 
 ### 3. Turbine Cutaway Pilot (`16:9` Cycles OptiX)
 ```powershell
-blender --background --factory-startup --python src/blender_cinema/render_turbine_bay.py -- --stage preview --still 60 --out-dir renders/turbine_pilot
-blender --background --factory-startup --python src/blender_cinema/render_turbine_bay.py -- --stage final --start 1 --end 150 --out-dir renders/turbine_pilot
+blender --background --factory-startup --enable-autoexec --python src/blender_cinema/render_turbine_bay.py -- --stage preview --still 60 --out-dir renders/turbine_pilot
+blender --background --factory-startup --enable-autoexec --python src/blender_cinema/render_turbine_bay.py -- --stage final --start 1 --end 150 --out-dir renders/turbine_pilot
 python -m src.blender_cinema.finish_video --frames-dir renders/turbine_pilot/frames --out output/turbine_pilot_master.mp4
 ```

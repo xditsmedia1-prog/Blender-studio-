@@ -19,6 +19,14 @@ assets/*.gltf
 assets/*.blend
 assets/*.hdr
 assets/*.exr
+assets/characters/*.glb
+assets/characters/*.gltf
+assets/characters/*.fbx
+assets/characters/*.blend
+assets/props/*.glb
+assets/props/*.gltf
+assets/props/*.fbx
+assets/props/*.blend
 projects/**/renders/
 projects/**/renders*/
 projects/**/output/
