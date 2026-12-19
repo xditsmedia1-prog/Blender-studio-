@@ -3,37 +3,48 @@
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from .config import (
+    ActionClipSpec,
     AspectPreset,
     AssetPlacementSpec,
     CaptionPreset,
+    ExpressionCueSpec,
+    LookCueSpec,
     MoodPreset,
     StylePreset,
     resolve_aspect_dimensions,
 )
 
 PropCueAction = Literal["show", "hide", "pop_in"]
+CameraEasing = Literal["BEZIER", "LINEAR", "CONSTANT"]
 
 
 @dataclass(frozen=True)
 class CameraCutSpec:
-    """Per-beat camera framing and optional intra-beat dolly/zoom drift."""
+    """Per-beat camera framing, easing, handheld drift, and optional intra-beat dolly/zoom."""
 
     location: tuple[float, float, float]
     target: tuple[float, float, float] = (0.0, 0.0, 1.0)
     lens_mm: float = 35.0
     end_location: tuple[float, float, float] | None = None
     end_lens_mm: float | None = None
+    easing: CameraEasing = "BEZIER"
+    handheld_noise: float = 0.0
 
     def __post_init__(self) -> None:
         if self.lens_mm <= 0.0:
             raise ValueError("lens_mm must be positive")
         if self.end_lens_mm is not None and self.end_lens_mm <= 0.0:
             raise ValueError("end_lens_mm must be positive")
+        if self.easing not in ("BEZIER", "LINEAR", "CONSTANT"):
+            raise ValueError(f"easing must be 'BEZIER', 'LINEAR', or 'CONSTANT', got {self.easing!r}")
+        if self.handheld_noise < 0.0:
+            raise ValueError("handheld_noise must be >= 0")
 
 
 @dataclass(frozen=True)
@@ -147,6 +158,34 @@ def load_storyboard(path: str | pathlib.Path) -> StoryboardSpec:
             add_accent_lights=bool(item.get("add_accent_lights", True)),
             posture=item.get("posture", "standing"),
             dialogue_beats=tuple((float(pair[0]), float(pair[1])) for pair in item.get("dialogue_beats", ())),
+            decimate_ratio=float(item["decimate_ratio"]) if item.get("decimate_ratio") is not None else None,
+            shirt_graphic_path=item.get("shirt_graphic_path"),
+            action_clips=tuple(
+                ActionClipSpec(
+                    action_name=clip["action_name"],
+                    start_sec=float(clip.get("start_sec", 0.0)),
+                    end_sec=float(clip["end_sec"]) if clip.get("end_sec") is not None else None,
+                    loop=bool(clip.get("loop", True)),
+                    blend_frames=int(clip.get("blend_frames", 6)),
+                )
+                for clip in item.get("action_clips", ())
+            ),
+            expression_cues=tuple(
+                ExpressionCueSpec(
+                    at_sec=float(cue.get("at_sec", 0.0)),
+                    expression=cue.get("expression", "neutral"),
+                    intensity=float(cue.get("intensity", 1.0)),
+                )
+                for cue in item.get("expression_cues", ())
+            ),
+            look_cues=tuple(
+                LookCueSpec(
+                    at_sec=float(cue.get("at_sec", 0.0)),
+                    target_xyz=_vec3(cue["target_xyz"]),
+                    duration_sec=float(cue.get("duration_sec", 0.35)),
+                )
+                for cue in item.get("look_cues", ())
+            ),
         )
         for idx, item in enumerate(payload.get("assets", ()))
     )
@@ -160,6 +199,8 @@ def load_storyboard(path: str | pathlib.Path) -> StoryboardSpec:
             lens_mm=float(cam_raw.get("lens_mm", 35.0)),
             end_location=_vec3(cam_raw["end_location"]) if cam_raw.get("end_location") is not None else None,
             end_lens_mm=float(cam_raw["end_lens_mm"]) if cam_raw.get("end_lens_mm") is not None else None,
+            easing=cam_raw.get("easing", "BEZIER"),
+            handheld_noise=float(cam_raw.get("handheld_noise", 0.0)),
         )
         cues = tuple(
             PropCueSpec(
@@ -233,27 +274,32 @@ def export_srt(storyboard: StoryboardSpec, out_path: str | pathlib.Path) -> path
     return dest
 
 
+def _clean_ass_caption(raw: str) -> str:
+    """Strip trailing commas/periods while keeping question/exclamation marks, and join lines with \\N."""
+    parts = [part.strip().rstrip(".,") for part in raw.strip().splitlines() if part.strip()]
+    return "\\N".join(parts)
+
+
 def export_ass(
     storyboard: StoryboardSpec,
     out_path: str | pathlib.Path,
     aspect: AspectPreset | None = None,
     caption_preset: CaptionPreset | None = None,
 ) -> pathlib.Path:
-    """Export beat captions as a crisp styled .ass file tuned for 9:16 Reels or PS2 narrative cuts."""
+    """Export beat captions as a crisp styled .ass file with 9:16 and 16:9 safe-zone margins."""
     active_aspect = aspect or storyboard.aspect
     active_preset = caption_preset or storyboard.caption_preset
     res_x, res_y = resolve_aspect_dimensions(active_aspect)
+    margin_v = 320 if active_aspect == "9:16" else 68
 
     if active_preset == "ps2_pixel":
         font_name = "Consolas"
         font_size = 38 if active_aspect == "9:16" else 32
-        margin_v = 340 if active_aspect == "9:16" else 76
         outline = 3
         shadow = 1
     else:
         font_name = "Segoe UI"
         font_size = 56 if active_aspect == "9:16" else 44
-        margin_v = 240 if active_aspect == "9:16" else 68
         outline = 4
         shadow = 2
 
@@ -276,7 +322,7 @@ def export_ass(
     )
     lines = [header]
     for beat in storyboard.beats:
-        text = beat.caption.strip().replace("\n", "\\N")
+        text = _clean_ass_caption(beat.caption)
         if not text:
             continue
         lines.append(
@@ -385,9 +431,10 @@ def apply_storyboard_timeline(
     storyboard: StoryboardSpec,
     objects_by_name: dict[str, Any] | None = None,
 ) -> None:
-    """Key stepped camera cuts, intra-beat camera moves, and prop cues onto Blender objects."""
+    """Key camera cuts, easing, handheld drift, and overshoot prop cues onto Blender objects."""
     fps = storyboard.fps
     lookup = objects_by_name or {}
+    prop_hidden_state: dict[str, bool] = {}
 
     for beat_idx, beat in enumerate(storyboard.beats):
         f_start = beat.start_frame(fps)
@@ -399,6 +446,7 @@ def apply_storyboard_timeline(
         end_loc = cam.end_location or cam.location
         end_lens = cam.end_lens_mm if cam.end_lens_mm is not None else cam.lens_mm
         is_moving = (end_loc != cam.location) or (abs(end_lens - cam.lens_mm) > 1e-4)
+        has_handheld = cam.handheld_noise > 0.0 and hold_end > f_start
 
         camera_obj.location = cam.location
         camera_obj.keyframe_insert(data_path="location", frame=f_start)
@@ -409,13 +457,30 @@ def apply_storyboard_timeline(
 
         _set_keyframe_interpolation(target_obj, "location", f_start, "CONSTANT")
 
-        if is_moving and hold_end > f_start:
-            _set_keyframe_interpolation(camera_obj, "location", f_start, "BEZIER")
-            _set_keyframe_interpolation(camera_obj.data, "lens", f_start, "BEZIER")
+        if (is_moving or has_handheld) and hold_end > f_start:
+            loc_interp = cam.easing if is_moving else "BEZIER"
+            lens_interp = cam.easing if is_moving else "CONSTANT"
+            _set_keyframe_interpolation(camera_obj, "location", f_start, loc_interp)
+            _set_keyframe_interpolation(camera_obj.data, "lens", f_start, lens_interp)
+            if has_handheld:
+                step = max(3, fps // 6)
+                for mid_f in range(f_start + step, hold_end, step):
+                    frac = (mid_f - f_start) / float(hold_end - f_start) if is_moving else 0.0
+                    bx = cam.location[0] + (end_loc[0] - cam.location[0]) * frac
+                    by = cam.location[1] + (end_loc[1] - cam.location[1]) * frac
+                    bz = cam.location[2] + (end_loc[2] - cam.location[2]) * frac
+                    nx = math.sin(mid_f * 0.43 + beat_idx) * cam.handheld_noise
+                    ny = math.cos(mid_f * 0.37 + beat_idx) * cam.handheld_noise * 0.7
+                    nz = math.sin(mid_f * 0.59 + 1.3 * beat_idx) * cam.handheld_noise * 0.6
+                    camera_obj.location = (bx + nx, by + ny, bz + nz)
+                    camera_obj.keyframe_insert(data_path="location", frame=mid_f)
+                    _set_keyframe_interpolation(camera_obj, "location", mid_f, "BEZIER")
             camera_obj.location = end_loc
             camera_obj.keyframe_insert(data_path="location", frame=hold_end)
             camera_obj.data.lens = end_lens
             camera_obj.data.keyframe_insert(data_path="lens", frame=hold_end)
+            _set_keyframe_interpolation(camera_obj, "location", hold_end, loc_interp)
+            _set_keyframe_interpolation(camera_obj.data, "lens", hold_end, lens_interp)
         else:
             _set_keyframe_interpolation(camera_obj, "location", f_start, "CONSTANT")
             _set_keyframe_interpolation(camera_obj.data, "lens", f_start, "CONSTANT")
@@ -430,30 +495,47 @@ def apply_storyboard_timeline(
             if obj is None:
                 continue
             cue_frame = max(1, int(round((beat.start_sec + cue.at_offset_sec) * fps)) + 1)
-            dur_frames = max(2, int(round(cue.duration_sec * fps)))
+            dur_frames = max(4, int(round(cue.duration_sec * fps)))
             base_scale = tuple(obj.scale)
 
             if cue.action == "hide":
-                obj.hide_render = False
-                obj.keyframe_insert(data_path="hide_render", frame=max(1, cue_frame - 1))
                 obj.hide_render = True
+                obj.hide_viewport = True
                 obj.keyframe_insert(data_path="hide_render", frame=cue_frame)
+                obj.keyframe_insert(data_path="hide_viewport", frame=cue_frame)
+                prop_hidden_state[cue.name] = True
             elif cue.action == "show":
-                if cue_frame > 1:
+                if cue_frame > 1 and cue.name not in prop_hidden_state:
                     obj.hide_render = True
+                    obj.hide_viewport = True
                     obj.keyframe_insert(data_path="hide_render", frame=1)
+                    obj.keyframe_insert(data_path="hide_viewport", frame=1)
                 obj.hide_render = False
+                obj.hide_viewport = False
                 obj.keyframe_insert(data_path="hide_render", frame=cue_frame)
+                obj.keyframe_insert(data_path="hide_viewport", frame=cue_frame)
+                prop_hidden_state[cue.name] = False
             elif cue.action == "pop_in":
-                if cue_frame > 1:
+                if cue_frame > 1 and cue.name not in prop_hidden_state:
                     obj.hide_render = True
+                    obj.hide_viewport = True
                     obj.keyframe_insert(data_path="hide_render", frame=1)
+                    obj.keyframe_insert(data_path="hide_viewport", frame=1)
                 obj.hide_render = False
+                obj.hide_viewport = False
                 obj.keyframe_insert(data_path="hide_render", frame=cue_frame)
+                obj.keyframe_insert(data_path="hide_viewport", frame=cue_frame)
+                prop_hidden_state[cue.name] = False
+
+                f_over = cue_frame + max(1, (dur_frames * 45) // 100)
+                f_under = max(f_over + 1, cue_frame + max(2, (dur_frames * 75) // 100))
+                f_settle = max(f_under + 1, cue_frame + dur_frames)
+
                 obj.scale = (0.01, 0.01, 0.01)
                 obj.keyframe_insert(data_path="scale", frame=cue_frame)
-                mid_f = cue_frame + max(1, dur_frames // 2)
-                obj.scale = (base_scale[0] * 1.12, base_scale[1] * 1.12, base_scale[2] * 1.12)
-                obj.keyframe_insert(data_path="scale", frame=mid_f)
+                obj.scale = (base_scale[0] * 1.14, base_scale[1] * 1.14, base_scale[2] * 1.14)
+                obj.keyframe_insert(data_path="scale", frame=f_over)
+                obj.scale = (base_scale[0] * 0.96, base_scale[1] * 0.96, base_scale[2] * 0.96)
+                obj.keyframe_insert(data_path="scale", frame=f_under)
                 obj.scale = base_scale
-                obj.keyframe_insert(data_path="scale", frame=cue_frame + dur_frames)
+                obj.keyframe_insert(data_path="scale", frame=f_settle)

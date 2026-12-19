@@ -20,15 +20,29 @@ SRC_ROOT = str(pathlib.Path(__file__).resolve().parents[1])
 if SRC_ROOT not in sys.path:
     sys.path.insert(0, SRC_ROOT)
 
-from blender_cinema.bpy_assets import load_hero_or_prop
+from blender_cinema.bpy_assets import build_faceted_ps2_character, load_hero_or_prop
 from blender_cinema.bpy_materials import (
     configure_render_engine,
     create_emissive_material,
     create_stylized_diffuse_material,
     setup_mood_world_and_lighting,
 )
-from blender_cinema.bpy_retro import configure_ps2_cinema_compositor, configure_retro_compositor, shade_flat
-from blender_cinema.config import RetroRenderSpec, SceneRenderConfig, StylePreset, get_mood_spec
+from blender_cinema.bpy_retro import (
+    apply_ps1_vertex_jitter,
+    configure_ps2_cinema_compositor,
+    configure_retro_compositor,
+    create_retro_pixel_material,
+    shade_flat,
+)
+from blender_cinema.config import (
+    AssetPlacementSpec,
+    ExpressionCueSpec,
+    LookCueSpec,
+    RetroRenderSpec,
+    SceneRenderConfig,
+    StylePreset,
+    get_mood_spec,
+)
 from blender_cinema.office_set import build_office_interview_set
 from blender_cinema.timeline import apply_storyboard_timeline, export_ass, export_srt, load_storyboard
 
@@ -126,6 +140,151 @@ def build_explainer_demo_props(style: StylePreset) -> dict[str, Any]:
     return props
 
 
+def build_whatif_reactor_stage(fps: int, end_frame: int, style: StylePreset) -> dict[str, Any]:
+    """Build a 16:9 vibrant explainer stage for 'What If You Controlled Doom's Latveria Reactor?'."""
+    props: dict[str, Any] = {}
+    stone_mat = create_retro_pixel_material("LatveriaTerraceStone", (0.62, 0.65, 0.70, 1.0), (0.78, 0.80, 0.84, 1.0), pixel_res=256.0, noise_scale=4.5, roughness=0.78, pattern="planks")
+    gold_mat = create_retro_pixel_material("LatveriaGoldTrim", (0.78, 0.58, 0.18, 1.0), (0.95, 0.76, 0.30, 1.0), pixel_res=192.0, noise_scale=7.0, roughness=0.35, metallic=0.65)
+    steel_mat = create_retro_pixel_material("ReactorSteel", (0.34, 0.38, 0.44, 1.0), (0.50, 0.55, 0.62, 1.0), pixel_res=192.0, noise_scale=6.5, roughness=0.36, metallic=0.55)
+    emerald_mat = create_retro_pixel_material("BannerEmerald", (0.08, 0.34, 0.16, 1.0), (0.16, 0.48, 0.24, 1.0), pixel_res=192.0, noise_scale=6.0, roughness=0.80)
+    cyan_glow = create_emissive_material("ReactorCoreGlow", (0.12, 0.88, 0.76, 1.0), strength=2.2)
+    coral_mat = create_retro_pixel_material("ChartCoral", (0.86, 0.28, 0.24, 1.0), (0.96, 0.42, 0.34, 1.0), pixel_res=128.0, noise_scale=8.0, roughness=0.62)
+    amber_mat = create_retro_pixel_material("ChartAmber", (0.88, 0.64, 0.18, 1.0), (0.98, 0.78, 0.28, 1.0), pixel_res=128.0, noise_scale=8.0, roughness=0.62)
+    mint_mat = create_retro_pixel_material("ChartMint", (0.18, 0.76, 0.52, 1.0), (0.30, 0.90, 0.64, 1.0), pixel_res=128.0, noise_scale=8.0, roughness=0.62)
+    alpine_mat = create_retro_pixel_material("LatveriaRidge", (0.28, 0.46, 0.32, 1.0), (0.40, 0.58, 0.42, 1.0), pixel_res=256.0, noise_scale=3.5, roughness=0.86)
+
+    def _finish(obj: Any, mat: Any) -> Any:
+        if style in ("vibrant_lowpoly", "ps1_retro", "ps2_faceted"):
+            shade_flat(obj)
+        obj.data.materials.append(mat)
+        return obj
+
+    # Parapet balcony balustrade behind hero & display area for clean sunlit skyline separation
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 1.55, 0.42))
+    parapet = _finish(bpy.context.active_object, stone_mat)
+    parapet.name = "LatveriaParapet"
+    parapet.scale = (5.4, 0.24, 0.84)
+
+    for bx in (-1.95, 1.95):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(bx, 1.48, 1.45))
+        col = _finish(bpy.context.active_object, stone_mat)
+        col.name = f"BalconyPillar_{bx:+.1f}"
+        col.scale = (0.38, 0.38, 2.90)
+
+        bpy.ops.mesh.primitive_plane_add(size=1.0, location=(bx, 1.24, 1.55), rotation=(math.radians(90.0), 0.0, 0.0))
+        banner = _finish(bpy.context.active_object, emerald_mat)
+        banner.name = f"LatveriaBanner_{bx:+.1f}"
+        banner.scale = (0.28, 1.15, 1.0)
+
+    # Stylized distant Latveria spires visible above balustrade
+    for idx, (mx, my, mz, r, h) in enumerate(((-2.6, 8.5, 1.2, 2.4, 3.6), (0.2, 10.5, 1.6, 3.0, 4.4), (2.9, 8.8, 1.4, 2.2, 3.8))):
+        bpy.ops.mesh.primitive_cone_add(vertices=7, radius1=r, radius2=0.18, depth=h, location=(mx, my, mz))
+        peak = _finish(bpy.context.active_object, alpine_mat)
+        peak.name = f"LatveriaPeak_{idx}"
+
+    # Rule-of-thirds Presenter (Doom Monarch) on X = -0.78 facing slightly right toward props
+    char_dir = pathlib.Path(__file__).resolve().parents[2] / "assets" / "characters"
+    presenter_root = None
+    for ext in (".glb", ".gltf", ".fbx"):
+        cand = char_dir / f"presenter{ext}"
+        if cand.exists():
+            loaded = load_hero_or_prop(
+                AssetPlacementSpec(
+                    path=str(cand),
+                    name="DoomPresenter",
+                    location=(-0.78, 0.0, 0.0),
+                    rotation_deg=(0.0, 0.0, -22.0),
+                    target_height=1.74,
+                    ground_z=0.0,
+                ),
+                style=style,
+                start_frame=1,
+                end_frame=end_frame,
+            )
+            presenter_root = loaded["root"]
+            break
+
+    if presenter_root is None:
+        presenter_rig = build_faceted_ps2_character(
+            name="DoomPresenter",
+            location=(-0.78, 0.0, 0.0),
+            facing_deg=-22.0,
+            posture="standing",
+            hair_style="spiky",
+            has_glasses=False,
+            skin_rgba=(0.64, 0.66, 0.70, 1.0),
+            hair_rgba=(0.12, 0.24, 0.14, 1.0),
+            top_rgba=(0.10, 0.36, 0.16, 1.0),
+            bottom_rgba=(0.24, 0.27, 0.32, 1.0),
+            dialogue_beats=((0.2, 2.2), (2.4, 5.0), (5.2, 7.6), (7.8, 11.4)),
+            fps=fps,
+            back_graphic=False,
+            end_frame=end_frame,
+            expression_cues=(
+                ExpressionCueSpec(at_sec=0.1, expression="confident"),
+                ExpressionCueSpec(at_sec=2.3, expression="curious"),
+                ExpressionCueSpec(at_sec=7.2, expression="shocked"),
+                ExpressionCueSpec(at_sec=9.6, expression="smirk"),
+            ),
+            look_cues=(
+                LookCueSpec(at_sec=0.0, target_xyz=(0.0, -2.5, 1.45), duration_sec=0.25),
+                LookCueSpec(at_sec=2.3, target_xyz=(0.65, -0.05, 1.25), duration_sec=0.30),
+                LookCueSpec(at_sec=5.1, target_xyz=(0.82, 0.25, 1.08), duration_sec=0.30),
+                LookCueSpec(at_sec=7.2, target_xyz=(0.0, -2.2, 1.42), duration_sec=0.25),
+            ),
+        )
+        presenter_root = presenter_rig["root"]
+    props["DoomPresenter"] = presenter_root
+
+    # Explainer Props on Right Stage (x = +0.45 .. +1.25) for pop_in beat reveals
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.42, depth=0.68, location=(0.68, 0.0, 0.34))
+    ped = _finish(bpy.context.active_object, steel_mat)
+    ped.name = "ReactorPedestal"
+    props["ReactorPedestal"] = ped
+
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.30, location=(0.68, 0.0, 1.18))
+    core = _finish(bpy.context.active_object, cyan_glow)
+    core.name = "LatveriaReactorCore"
+    # Slow continuous energy float/spin
+    core.rotation_euler = (0.0, 0.0, 0.0)
+    core.keyframe_insert(data_path="rotation_euler", frame=1)
+    core.rotation_euler = (0.0, math.radians(180.0), math.radians(360.0))
+    core.keyframe_insert(data_path="rotation_euler", frame=max(2, end_frame))
+    props["LatveriaReactorCore"] = core
+
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.48,
+        minor_radius=0.045,
+        major_segments=16,
+        minor_segments=8,
+        location=(0.68, 0.0, 1.18),
+        rotation=(math.radians(62.0), math.radians(24.0), 0.0),
+    )
+    halo = _finish(bpy.context.active_object, gold_mat)
+    halo.name = "ReactorGyroRing"
+    props["ReactorGyroRing"] = halo
+
+    # 3 Escalating Power Output Chart Bars + Base Slab
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.76, -0.46, 0.14))
+    map_slab = _finish(bpy.context.active_object, stone_mat)
+    map_slab.name = "LatveriaMapSlab"
+    map_slab.scale = (0.96, 0.52, 0.28)
+    props["LatveriaMapSlab"] = map_slab
+
+    for bname, bx, h, mat in (
+        ("PowerGridChartA", 0.44, 0.48, mint_mat),
+        ("PowerGridChartB", 0.76, 0.84, amber_mat),
+        ("PowerGridChartC", 1.08, 1.24, coral_mat),
+    ):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(bx, -0.46, 0.28 + h * 0.5))
+        bar = _finish(bpy.context.active_object, mat)
+        bar.name = bname
+        bar.scale = (0.20, 0.20, h)
+        props[bname] = bar
+
+    return props
+
+
 def setup_story_camera() -> tuple[Any, Any]:
     """Create camera and Track-To target empty with horizontal sensor fit for 9:16 & 16:9."""
     bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, 0.0, 0.9))
@@ -195,9 +354,14 @@ def main() -> None:
 
     objects_by_name: dict[str, Any] = {}
     if sb.extra.get("office_interview", False):
-        objects_by_name.update(build_office_interview_set(fps=cfg.fps))
+        objects_by_name.update(
+            build_office_interview_set(fps=cfg.fps, end_frame=cfg.end_frame, style=style, extra=sb.extra)
+        )
     else:
         build_stage_floor_and_pedestal(mood_spec.backdrop_rgba, style=style)
+
+    if sb.extra.get("whatif_reactor", False):
+        objects_by_name.update(build_whatif_reactor_stage(fps=cfg.fps, end_frame=cfg.end_frame, style=style))
 
     if sb.extra.get("demo_props", False):
         objects_by_name.update(build_explainer_demo_props(style=style))
@@ -224,6 +388,9 @@ def main() -> None:
     apply_storyboard_timeline(cam, target, sb, objects_by_name=objects_by_name)
 
     if style == "ps1_retro":
+        for obj in bpy.context.scene.objects:
+            if getattr(obj, "type", None) == "MESH":
+                apply_ps1_vertex_jitter(obj, grid_size=0.008)
         configure_retro_compositor(bpy.context.scene, RetroRenderSpec())
     elif style == "ps2_faceted":
         configure_ps2_cinema_compositor(bpy.context.scene, bloom_strength=0.22)

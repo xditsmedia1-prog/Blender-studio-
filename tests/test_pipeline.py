@@ -8,7 +8,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from blender_cinema.config import (
+    ActionClipSpec,
     AssetPlacementSpec,
+    ExpressionCueSpec,
+    LookCueSpec,
     RetroRenderSpec,
     SceneRenderConfig,
     build_blender_render_command,
@@ -17,7 +20,9 @@ from blender_cinema.config import (
 )
 from blender_cinema.finish_video import (
     build_audio_stem_mix_command,
+    build_contact_sheet_command,
     build_video_encode_command,
+    collect_storyboard_stems,
     format_ffmpeg_subtitle_filter,
     parse_loudnorm_json,
 )
@@ -71,6 +76,7 @@ class TestBlenderCinemaPipeline(unittest.TestCase):
             glb_hero="assets/jet.glb",
         )
         self.assertIn("--factory-startup", cmd)
+        self.assertIn("--enable-autoexec", cmd)
         self.assertIn("--still", cmd)
         self.assertIn("60", cmd)
         self.assertIn("--glb-hero", cmd)
@@ -207,6 +213,115 @@ class TestBlenderCinemaPipeline(unittest.TestCase):
         )
         self.assertIn("-filter_complex", mix_cmd)
         self.assertIn("adelay=2000|2000", " ".join(mix_cmd))
+
+    def test_autonomous_acting_specs_and_storyboard_parsing(self) -> None:
+        import json
+        import tempfile
+
+        clip = ActionClipSpec(action_name="TalkCycle", start_sec=0.5, end_sec=3.0, loop=True, blend_frames=6)
+        expr = ExpressionCueSpec(at_sec=1.2, expression="shocked", intensity=0.85)
+        look = LookCueSpec(at_sec=1.5, target_xyz=(0.6, 1.4, 1.5), duration_sec=0.3)
+        asset = AssetPlacementSpec(
+            path="assets/characters/hero.glb",
+            decimate_ratio=0.45,
+            shirt_graphic_path="assets/print.png",
+            action_clips=(clip,),
+            expression_cues=(expr,),
+            look_cues=(look,),
+        )
+        self.assertEqual(asset.action_clips[0].action_name, "TalkCycle")
+        self.assertEqual(asset.expression_cues[0].expression, "shocked")
+        self.assertEqual(asset.look_cues[0].target_xyz, (0.6, 1.4, 1.5))
+
+        with self.assertRaises(ValueError):
+            CameraCutSpec(location=(0.0, -3.0, 1.0), easing="EASE_INVALID")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            CameraCutSpec(location=(0.0, -3.0, 1.0), handheld_noise=-0.1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            story_file = pathlib.Path(tmp) / "story.json"
+            story_file.write_text(
+                json.dumps(
+                    {
+                        "title": "Acting & Motion QA",
+                        "aspect": "16:9",
+                        "mood": "vibrant_daylight",
+                        "style": "vibrant_lowpoly",
+                        "fps": 30,
+                        "audio_path": "bgm.wav",
+                        "assets": [
+                            {
+                                "name": "Hero",
+                                "path": "hero.glb",
+                                "decimate_ratio": 0.4,
+                                "shirt_graphic_path": "shirt.png",
+                                "action_clips": [{"action_name": "Idle", "start_sec": 0.0, "end_sec": 2.0, "blend_frames": 8}],
+                                "expression_cues": [{"at_sec": 0.5, "expression": "curious", "intensity": 0.9}],
+                                "look_cues": [{"at_sec": 0.8, "target_xyz": [1.0, 0.5, 1.2], "duration_sec": 0.25}],
+                            }
+                        ],
+                        "beats": [
+                            {
+                                "beat_id": "b1",
+                                "start_sec": 0.0,
+                                "end_sec": 2.0,
+                                "caption": "Hold on.",
+                                "audio_cue": "vo1.wav",
+                                "audio_offset_sec": 0.1,
+                                "camera": {
+                                    "location": [0.0, -2.5, 1.2],
+                                    "target": [0.0, 0.0, 1.0],
+                                    "lens_mm": 38.0,
+                                    "easing": "LINEAR",
+                                    "handheld_noise": 0.01,
+                                },
+                            },
+                            {
+                                "beat_id": "b2",
+                                "start_sec": 2.0,
+                                "end_sec": 4.0,
+                                "caption": "Really?",
+                                "camera": {"location": [0.4, -2.0, 1.2], "target": [0.0, 0.0, 1.0], "lens_mm": 42.0},
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            sb = load_storyboard(story_file)
+            self.assertAlmostEqual(sb.assets[0].decimate_ratio or 0.0, 0.4)
+            self.assertEqual(sb.assets[0].shirt_graphic_path, "shirt.png")
+            self.assertEqual(sb.assets[0].action_clips[0].blend_frames, 8)
+            self.assertEqual(sb.assets[0].expression_cues[0].expression, "curious")
+            self.assertEqual(sb.assets[0].look_cues[0].target_xyz, (1.0, 0.5, 1.2))
+            self.assertEqual(sb.beats[0].camera.easing, "LINEAR")
+            self.assertAlmostEqual(sb.beats[0].camera.handheld_noise, 0.01)
+
+            stems, bgm = collect_storyboard_stems(sb, story_file.parent)
+            self.assertEqual(len(stems), 1)
+            self.assertAlmostEqual(stems[0][1], 0.1)
+            self.assertTrue(bgm is not None and bgm.endswith("bgm.wav"))
+
+            ass_16 = export_ass(sb, pathlib.Path(tmp) / "c16.ass", aspect="16:9")
+            ass_16_txt = ass_16.read_text(encoding="utf-8")
+            self.assertIn(",68,1", ass_16_txt)
+            self.assertIn(",,Hold on\n", ass_16_txt)
+            self.assertIn(",,Really?\n", ass_16_txt)
+
+            ass_9 = export_ass(sb, pathlib.Path(tmp) / "c9.ass", aspect="9:16")
+            self.assertIn(",320,1", ass_9.read_text(encoding="utf-8"))
+
+    def test_contact_sheet_command_and_whatif_pilot(self) -> None:
+        sheet_cmd = build_contact_sheet_command(["f1.png", "f2.png", "f3.png", "f4.png", "f5.png"], "qa.png")
+        joined = " ".join(sheet_cmd)
+        self.assertIn("scale=320:-1,tile=4x2", joined)
+        self.assertIn("qa.png", sheet_cmd)
+
+        whatif = load_storyboard(ROOT / "projects" / "whatif_explainer_16x9" / "story.json")
+        self.assertEqual(whatif.aspect, "16:9")
+        self.assertEqual(whatif.mood, "vibrant_daylight")
+        self.assertEqual(whatif.style, "vibrant_lowpoly")
+        self.assertEqual(len(whatif.beats), 5)
 
 
 if __name__ == "__main__":

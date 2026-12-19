@@ -10,6 +10,21 @@ from .bpy_materials import _new_principled_material, set_bsdf_input
 from .config import RetroRenderSpec
 
 
+def apply_ps1_vertex_jitter(obj: Any, grid_size: float = 0.008) -> None:
+    """Snap mesh vertices to a coarse fixed-point grid for authentic PS1/PSX geometry wobble."""
+    if grid_size <= 0.0:
+        return
+    mesh = getattr(obj, "data", None)
+    if mesh is None or not hasattr(mesh, "vertices"):
+        return
+    for vert in mesh.vertices:
+        vert.co.x = round(vert.co.x / grid_size) * grid_size
+        vert.co.y = round(vert.co.y / grid_size) * grid_size
+        vert.co.z = round(vert.co.z / grid_size) * grid_size
+    if hasattr(mesh, "update"):
+        mesh.update()
+
+
 def shade_flat(obj: Any) -> None:
     """Force crisp faceted PS1/PS2 polygons without smooth normal interpolation."""
     mesh = getattr(obj, "data", None)
@@ -43,6 +58,67 @@ def _add_quantized_uv_chain(nt: Any, pixel_res: float, x_start: int = -960, y_po
     return scale_down.outputs["Vector"]
 
 
+def _attach_grain_and_ao(
+    nt: Any,
+    quant_vec: Any,
+    color_socket: Any,
+    bsdf: Any,
+    dark_rgba: tuple[float, float, float, float],
+    light_rgba: tuple[float, float, float, float],
+    noise_scale: float,
+) -> None:
+    """Blend high-frequency quantized surface grain and subtle crevice AO into Base Color."""
+    grain_noise = nt.nodes.new("ShaderNodeTexNoise")
+    grain_noise.location = (-360, -180)
+    grain_noise.inputs["Scale"].default_value = max(12.0, noise_scale * 6.5)
+    grain_noise.inputs["Detail"].default_value = 2.0
+    grain_noise.inputs["Roughness"].default_value = 0.75
+
+    grain_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    grain_ramp.location = (-160, -180)
+    grain_ramp.color_ramp.interpolation = "CONSTANT"
+    grain_ramp.color_ramp.elements[0].position = 0.45
+    grain_ramp.color_ramp.elements[0].color = (
+        max(0.0, dark_rgba[0] * 0.85),
+        max(0.0, dark_rgba[1] * 0.85),
+        max(0.0, dark_rgba[2] * 0.85),
+        1.0,
+    )
+    grain_ramp.color_ramp.elements[1].position = 0.65
+    grain_ramp.color_ramp.elements[1].color = (
+        min(1.0, light_rgba[0] * 1.05),
+        min(1.0, light_rgba[1] * 1.05),
+        min(1.0, light_rgba[2] * 1.05),
+        1.0,
+    )
+
+    mix_grain = nt.nodes.new("ShaderNodeMix")
+    mix_grain.data_type = "RGBA"
+    mix_grain.blend_type = "OVERLAY"
+    mix_grain.location = (20, 20)
+    mix_grain.inputs[0].default_value = 0.16
+
+    ao_node = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao_node.samples = 4
+    ao_node.location = (20, -180)
+    if "Distance" in ao_node.inputs:
+        ao_node.inputs["Distance"].default_value = 0.28
+
+    mix_ao = nt.nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.location = (200, 20)
+    mix_ao.inputs[0].default_value = 0.34
+
+    nt.links.new(quant_vec, grain_noise.inputs["Vector"])
+    nt.links.new(grain_noise.outputs["Fac"], grain_ramp.inputs["Fac"])
+    nt.links.new(color_socket, mix_grain.inputs[6])
+    nt.links.new(grain_ramp.outputs["Color"], mix_grain.inputs[7])
+    nt.links.new(mix_grain.outputs[2], mix_ao.inputs[6])
+    nt.links.new(ao_node.outputs["Color"], mix_ao.inputs[7])
+    nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+
 def create_retro_pixel_material(
     name: str,
     dark_rgba: tuple[float, float, float, float],
@@ -53,7 +129,7 @@ def create_retro_pixel_material(
     metallic: float = 0.0,
     pattern: str = "noise",
 ) -> Any:
-    """Create a quantized low-res procedural material mimicking PS1/PS2 256px textures."""
+    """Create a quantized low-res procedural material with grain and crevice AO for PS1/PS2 textures."""
     mat, nt, bsdf = _new_principled_material(name)
     set_bsdf_input(bsdf, ("Metallic",), metallic)
     set_bsdf_input(bsdf, ("Roughness",), roughness)
@@ -68,7 +144,7 @@ def create_retro_pixel_material(
         tex.inputs["Color1"].default_value = dark_rgba
         tex.inputs["Color2"].default_value = light_rgba
         nt.links.new(quant_vec, tex.inputs["Vector"])
-        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        _attach_grain_and_ao(nt, quant_vec, tex.outputs["Color"], bsdf, dark_rgba, light_rgba, noise_scale)
         return mat
 
     if pattern == "planks":
@@ -88,7 +164,7 @@ def create_retro_pixel_material(
             1.0,
         )
         nt.links.new(quant_vec, tex.inputs["Vector"])
-        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        _attach_grain_and_ao(nt, quant_vec, tex.outputs["Color"], bsdf, dark_rgba, light_rgba, noise_scale)
         return mat
 
     noise = nt.nodes.new("ShaderNodeTexNoise")
@@ -114,7 +190,7 @@ def create_retro_pixel_material(
 
     nt.links.new(quant_vec, noise.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    _attach_grain_and_ao(nt, quant_vec, ramp.outputs["Color"], bsdf, dark_rgba, light_rgba, noise_scale)
     return mat
 
 
@@ -391,9 +467,16 @@ def configure_retro_compositor(scene: Any, spec: RetroRenderSpec) -> bool:
             nt.links.new(last_socket, lens.inputs["Image"])
             last_socket = lens.outputs["Image"]
 
-        # 5. CRT horizontal scanlines multiply pass
+        # 5. CRT horizontal scanlines multiply pass (exact integer divisor of resolution_y prevents 16:9 moire)
         if spec.scanline_strength > 0.0:
-            scan_img = _build_scanline_image(int(spec.scanline_density), spec.scanline_strength)
+            res_y = int(getattr(getattr(scene, "render", None), "resolution_y", 1080) or 1080)
+            target_scan_h = max(120, res_y // 4)
+            scan_h = target_scan_h
+            if res_y >= 120 and res_y % target_scan_h != 0:
+                divisors = [res_y // k for k in range(1, res_y + 1) if res_y % k == 0 and (res_y // k) >= 120]
+                if divisors:
+                    scan_h = min(divisors, key=lambda d: abs(d - target_scan_h))
+            scan_img = _build_scanline_image(scan_h, spec.scanline_strength)
             img_node = nt.nodes.new("CompositorNodeImage")
             img_node.location = (160, -260)
             img_node.image = scan_img

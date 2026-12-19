@@ -9,6 +9,7 @@ MoodPreset = Literal["moody_hangar", "vibrant_daylight", "bright_studio", "paste
 StylePreset = Literal["cycles_pbr", "vibrant_lowpoly", "ps1_retro", "ps2_faceted"]
 CaptionPreset = Literal["bold_reels", "ps2_pixel"]
 AssetMaterialMode = Literal["adapt", "preserve", "override"]
+ExpressionPreset = Literal["neutral", "curious", "stern", "confident", "shocked", "smirk"]
 
 ASPECT_DIMENSIONS: dict[AspectPreset, tuple[int, int]] = {
     "16:9": (1920, 1080),
@@ -151,69 +152,69 @@ MOOD_PRESETS: dict[MoodPreset, MoodSpec] = {
     "vibrant_daylight": MoodSpec(
         mood="vibrant_daylight",
         world_type="sky",
-        sky_color_rgba=(0.24, 0.56, 0.96, 1.0),
+        sky_color_rgba=(0.28, 0.62, 0.98, 1.0),
         world_strength=0.22,
         sun_elevation_deg=34.0,
         sun_rotation_deg=42.0,
         key_type="SUN",
-        key_energy=2.6,
+        key_energy=2.2,
         key_color=(1.0, 0.96, 0.86),
-        fill_energy=140.0,
-        fill_color=(0.48, 0.76, 1.0),
-        rim_energy=220.0,
-        rim_color=(1.0, 0.92, 0.74),
-        backdrop_rgba=(0.26, 0.54, 0.28, 1.0),
-        exposure=-0.55,
+        fill_energy=240.0,
+        fill_color=(0.54, 0.80, 1.0),
+        rim_energy=280.0,
+        rim_color=(1.0, 0.94, 0.78),
+        backdrop_rgba=(0.24, 0.42, 0.28, 1.0),
+        exposure=-0.35,
         agx_look="AgX - Medium High Contrast",
     ),
     "bright_studio": MoodSpec(
         mood="bright_studio",
         world_type="color",
-        sky_color_rgba=(0.68, 0.74, 0.84, 1.0),
-        world_strength=0.45,
+        sky_color_rgba=(0.74, 0.80, 0.90, 1.0),
+        world_strength=0.58,
         key_type="AREA",
-        key_energy=520.0,
-        key_color=(1.0, 0.98, 0.94),
-        fill_energy=220.0,
-        fill_color=(0.76, 0.86, 1.0),
-        rim_energy=320.0,
-        rim_color=(1.0, 0.94, 0.84),
-        backdrop_rgba=(0.56, 0.62, 0.72, 1.0),
-        exposure=-0.35,
+        key_energy=680.0,
+        key_color=(1.0, 0.98, 0.95),
+        fill_energy=340.0,
+        fill_color=(0.78, 0.88, 1.0),
+        rim_energy=380.0,
+        rim_color=(1.0, 0.95, 0.86),
+        backdrop_rgba=(0.62, 0.68, 0.78, 1.0),
+        exposure=-0.10,
         agx_look="AgX - Medium High Contrast",
     ),
     "pastel_explainer": MoodSpec(
         mood="pastel_explainer",
         world_type="color",
-        sky_color_rgba=(0.82, 0.70, 0.66, 1.0),
-        world_strength=0.50,
+        sky_color_rgba=(0.86, 0.76, 0.72, 1.0),
+        world_strength=0.60,
         key_type="AREA",
-        key_energy=480.0,
-        key_color=(1.0, 0.95, 0.88),
-        fill_energy=240.0,
-        fill_color=(0.82, 0.88, 1.0),
-        rim_energy=260.0,
-        rim_color=(1.0, 0.84, 0.74),
-        backdrop_rgba=(0.74, 0.60, 0.54, 1.0),
-        exposure=-0.25,
+        key_energy=620.0,
+        key_color=(1.0, 0.96, 0.90),
+        fill_energy=340.0,
+        fill_color=(0.84, 0.90, 1.0),
+        rim_energy=320.0,
+        rim_color=(1.0, 0.86, 0.76),
+        backdrop_rgba=(0.78, 0.66, 0.60, 1.0),
+        exposure=-0.05,
         agx_look="AgX - Medium Contrast",
     ),
     "golden_sunset": MoodSpec(
         mood="golden_sunset",
         world_type="sky",
-        sky_color_rgba=(0.94, 0.56, 0.34, 1.0),
-        world_strength=0.28,
-        sun_elevation_deg=11.0,
+        sky_color_rgba=(0.96, 0.60, 0.38, 1.0),
+        world_strength=0.34,
+        sun_elevation_deg=13.0,
         sun_rotation_deg=65.0,
         key_type="SUN",
-        key_energy=3.2,
-        key_color=(1.0, 0.72, 0.44),
-        fill_energy=180.0,
-        fill_color=(0.56, 0.68, 0.92),
-        rim_energy=240.0,
-        rim_color=(1.0, 0.80, 0.54),
-        backdrop_rgba=(0.48, 0.42, 0.36, 1.0),
-        exposure=-0.20,
+        key_energy=3.4,
+        key_color=(1.0, 0.76, 0.48),
+        fill_energy=240.0,
+        fill_color=(0.62, 0.74, 0.96),
+        rim_energy=320.0,
+        rim_color=(1.0, 0.82, 0.56),
+        backdrop_rgba=(0.52, 0.46, 0.40, 1.0),
+        exposure=-0.35,
         agx_look="AgX - Medium Contrast",
     ),
 }
@@ -224,6 +225,59 @@ def get_mood_spec(mood: MoodPreset) -> MoodSpec:
     if mood not in MOOD_PRESETS:
         raise ValueError(f"mood must be one of {tuple(MOOD_PRESETS)}, got {mood!r}")
     return MOOD_PRESETS[mood]
+
+
+@dataclass(frozen=True)
+class ActionClipSpec:
+    """Single skeletal/object NLA action clip placed along the scene timeline."""
+
+    action_name: str
+    start_sec: float = 0.0
+    end_sec: float | None = None
+    loop: bool = True
+    blend_frames: int = 6
+
+    def __post_init__(self) -> None:
+        if not self.action_name:
+            raise ValueError("action_name cannot be empty")
+        if self.start_sec < 0.0:
+            raise ValueError("start_sec must be >= 0")
+        if self.end_sec is not None and self.end_sec <= self.start_sec:
+            raise ValueError("end_sec must be > start_sec")
+        if self.blend_frames < 0:
+            raise ValueError("blend_frames must be >= 0")
+
+
+@dataclass(frozen=True)
+class ExpressionCueSpec:
+    """Facial expression cue mapped to ARKit/Blender shape keys or procedural facial controls."""
+
+    at_sec: float = 0.0
+    expression: ExpressionPreset = "neutral"
+    intensity: float = 1.0
+
+    def __post_init__(self) -> None:
+        if self.at_sec < 0.0:
+            raise ValueError("at_sec must be >= 0")
+        if self.expression not in ("neutral", "curious", "stern", "confident", "shocked", "smirk"):
+            raise ValueError(f"Unsupported expression preset: {self.expression!r}")
+        if not (0.0 <= self.intensity <= 1.5):
+            raise ValueError("intensity must be within [0.0, 1.5]")
+
+
+@dataclass(frozen=True)
+class LookCueSpec:
+    """Character head/eye gaze target cue at a specific timestamp."""
+
+    at_sec: float
+    target_xyz: tuple[float, float, float]
+    duration_sec: float = 0.35
+
+    def __post_init__(self) -> None:
+        if self.at_sec < 0.0:
+            raise ValueError("at_sec must be >= 0")
+        if self.duration_sec <= 0.0:
+            raise ValueError("duration_sec must be positive")
 
 
 @dataclass(frozen=True)
@@ -245,6 +299,9 @@ class AssetPlacementSpec:
     dialogue_beats: tuple[tuple[float, float], ...] = ()
     decimate_ratio: float | None = None
     shirt_graphic_path: str | None = None
+    action_clips: tuple[ActionClipSpec, ...] = ()
+    expression_cues: tuple[ExpressionCueSpec, ...] = ()
+    look_cues: tuple[LookCueSpec, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.path:
@@ -270,8 +327,20 @@ def build_blender_render_command(
     aspect: AspectPreset | None = None,
     blender_bin: str = "blender",
 ) -> list[str]:
-    """Build a deterministic headless Blender CLI invocation."""
-    cmd = [blender_bin, "--background", "--factory-startup", "--python", script_path, "--", "--stage", stage, "--out-dir", out_dir]
+    """Build a deterministic headless Blender CLI invocation with Python driver auto-execution."""
+    cmd = [
+        blender_bin,
+        "--background",
+        "--factory-startup",
+        "--enable-autoexec",
+        "--python",
+        script_path,
+        "--",
+        "--stage",
+        stage,
+        "--out-dir",
+        out_dir,
+    ]
     if aspect is not None:
         resolve_aspect_dimensions(aspect)
         cmd.extend(["--aspect", aspect])

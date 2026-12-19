@@ -11,8 +11,67 @@ import bpy
 from mathutils import Vector
 
 from .bpy_materials import _new_principled_material, create_stylized_diffuse_material, set_bsdf_input
-from .bpy_retro import shade_flat
-from .config import AssetPlacementSpec, StylePreset
+from .bpy_retro import create_retro_pixel_material, shade_flat
+from .config import ActionClipSpec, AssetPlacementSpec, ExpressionCueSpec, LookCueSpec, StylePreset
+
+
+EXPRESSION_SHAPEKEY_WEIGHTS: dict[str, dict[str, float]] = {
+    "neutral": {
+        "browinnerup": 0.0,
+        "browdownleft": 0.0,
+        "browdownright": 0.0,
+        "eyewideleft": 0.0,
+        "eyewideright": 0.0,
+        "eyesquintleft": 0.0,
+        "eyesquintright": 0.0,
+        "mouthsmile": 0.0,
+        "mouthfrown": 0.0,
+    },
+    "curious": {
+        "browinnerup": 0.65,
+        "browdownleft": 0.0,
+        "browdownright": 0.0,
+        "eyewideleft": 0.35,
+        "eyewideright": 0.35,
+        "mouthsmile": 0.15,
+        "mouthfrown": 0.0,
+    },
+    "stern": {
+        "browinnerup": 0.0,
+        "browdownleft": 0.80,
+        "browdownright": 0.80,
+        "eyesquintleft": 0.35,
+        "eyesquintright": 0.35,
+        "mouthsmile": 0.0,
+        "mouthfrown": 0.45,
+    },
+    "confident": {
+        "browinnerup": 0.25,
+        "browdownleft": 0.10,
+        "browdownright": 0.10,
+        "eyesquintleft": 0.25,
+        "eyesquintright": 0.25,
+        "mouthsmile": 0.55,
+        "mouthfrown": 0.0,
+    },
+    "shocked": {
+        "browinnerup": 0.95,
+        "browdownleft": 0.0,
+        "browdownright": 0.0,
+        "eyewideleft": 0.90,
+        "eyewideright": 0.90,
+        "jawopen": 0.55,
+        "mouthsmile": 0.0,
+    },
+    "smirk": {
+        "browinnerup": 0.20,
+        "browdownleft": 0.30,
+        "browdownright": 0.0,
+        "eyesquintleft": 0.20,
+        "mouthsmile": 0.48,
+        "mouthfrown": 0.0,
+    },
+}
 
 
 def _normalize_euler_rotation(obj: Any) -> None:
@@ -50,30 +109,75 @@ def _compute_world_bounds(mesh_objects: list[Any]) -> tuple[Vector, Vector]:
     return Vector(mins), Vector(maxs)
 
 
+def _assign_action_slot(ad: Any, action: Any) -> None:
+    if hasattr(ad, "action_slot") and ad.action_slot is None:
+        suitable = getattr(ad, "action_suitable_slots", ())
+        if suitable:
+            ad.action_slot = suitable[0]
+        elif hasattr(action, "slots") and len(action.slots) > 0:
+            ad.action_slot = action.slots[0]
+
+
+def _find_action_by_name(action_name: str, default_action: Any) -> Any:
+    exact = bpy.data.actions.get(action_name)
+    if exact is not None:
+        return exact
+    target_low = action_name.lower()
+    for act in bpy.data.actions:
+        if target_low in act.name.lower():
+            return act
+    return default_action
+
+
 def _activate_and_loop_actions(
     imported_objs: list[Any],
     anim_start_frame: int,
     end_frame: int,
     loop_animation: bool,
+    action_clips: tuple[ActionClipSpec, ...] = (),
+    fps: int = 24,
 ) -> int:
-    """Push imported Actions onto NLA tracks with Blender 5.x action_slot support and looping."""
+    """Push imported Actions onto NLA tracks with Blender 5.x action_slot, multi-clip sequencing, and cross-fading."""
     animated_count = 0
     for obj in imported_objs:
         ad = getattr(obj, "animation_data", None)
-        if ad is None or ad.action is None:
+        if ad is None:
             continue
-        action = ad.action
-        if hasattr(ad, "action_slot") and ad.action_slot is None:
-            suitable = getattr(ad, "action_suitable_slots", ())
-            if suitable:
-                ad.action_slot = suitable[0]
-            elif hasattr(action, "slots") and len(action.slots) > 0:
-                ad.action_slot = action.slots[0]
+        default_action = ad.action
+        if default_action is None and not action_clips:
+            continue
 
-        frame_span = max(1.0, action.frame_range[1] - action.frame_range[0])
+        if action_clips:
+            track = ad.nla_tracks.new()
+            track.name = f"Track_Multi_{obj.name}"
+            placed = 0
+            for clip in action_clips:
+                act = _find_action_by_name(clip.action_name, default_action)
+                if act is None:
+                    continue
+                if ad.action is None:
+                    ad.action = act
+                _assign_action_slot(ad, act)
+                sf = max(1, int(round(clip.start_sec * fps)) + 1)
+                ef = int(round(clip.end_sec * fps)) if clip.end_sec is not None else end_frame
+                frame_span = max(1.0, act.frame_range[1] - act.frame_range[0])
+                strip = track.strips.new(f"{clip.action_name}_{placed}", sf, act)
+                if clip.loop and ef > sf:
+                    strip.repeat = max(1.0, (ef - sf + 1) / frame_span)
+                if clip.blend_frames > 0:
+                    strip.blend_in = float(clip.blend_frames)
+                    strip.blend_out = float(clip.blend_frames)
+                placed += 1
+            ad.action = None
+            if placed > 0:
+                animated_count += 1
+            continue
+
+        _assign_action_slot(ad, default_action)
+        frame_span = max(1.0, default_action.frame_range[1] - default_action.frame_range[0])
         track = ad.nla_tracks.new()
-        track.name = f"Track_{action.name}"
-        strip = track.strips.new(action.name, anim_start_frame, action)
+        track.name = f"Track_{default_action.name}"
+        strip = track.strips.new(default_action.name, anim_start_frame, default_action)
         if loop_animation and end_frame > anim_start_frame:
             strip.repeat = max(1.0, (end_frame - anim_start_frame + 1) / frame_span)
         ad.action = None
@@ -260,17 +364,28 @@ def load_hero_or_prop(
     )
     bpy.context.view_layer.update()
 
+    fps = bpy.context.scene.render.fps
     animated_count = _activate_and_loop_actions(
         imported,
         anim_start_frame=max(start_frame, spec.anim_start_frame),
         end_frame=end_frame,
         loop_animation=spec.loop_animation,
+        action_clips=spec.action_clips,
+        fps=fps,
     )
     _apply_style_to_meshes(mesh_objects, style=style, spec=spec)
     if spec.shirt_graphic_path:
         apply_shirt_graphic_decal(mesh_objects, spec.shirt_graphic_path)
-    if spec.dialogue_beats:
-        apply_dialogue_shape_keys(mesh_objects, spec.dialogue_beats, fps=bpy.context.scene.render.fps)
+    if spec.dialogue_beats or spec.expression_cues or mesh_objects:
+        apply_dialogue_shape_keys(
+            mesh_objects,
+            spec.dialogue_beats,
+            fps=fps,
+            end_frame=end_frame,
+            expression_cues=spec.expression_cues,
+        )
+    if spec.look_cues:
+        apply_gaze_look_cues(root, spec.look_cues, fps=fps)
 
     accent_lights: list[Any] = []
     if spec.add_accent_lights:
@@ -301,8 +416,10 @@ def apply_dialogue_shape_keys(
     mesh_objects: list[Any],
     dialogue_beats: tuple[tuple[float, float], ...],
     fps: int = 24,
+    end_frame: int = 150,
+    expression_cues: tuple[ExpressionCueSpec, ...] = (),
 ) -> int:
-    """Drive mouth/jaw and blink shape keys on imported GLB/FBX meshes during dialogue timestamps."""
+    """Drive mouth/jaw, expression presets, and full-range eye blinks on imported GLB/FBX meshes."""
     mouth_names = ("jawopen", "mouthopen", "viseme_aa", "speak", "open")
     blink_names = ("eyeblinkleft", "eyeblinkright", "blink", "eyesclosed")
     keyed = 0
@@ -313,7 +430,7 @@ def apply_dialogue_shape_keys(
             continue
         for kb in sk.key_blocks:
             lname = kb.name.lower()
-            if any(token in lname for token in mouth_names):
+            if any(token in lname for token in mouth_names) and dialogue_beats:
                 kb.value = 0.0
                 kb.keyframe_insert(data_path="value", frame=1)
                 for start_sec, end_sec in dialogue_beats:
@@ -328,7 +445,7 @@ def apply_dialogue_shape_keys(
                     kb.keyframe_insert(data_path="value", frame=ef)
                 keyed += 1
             elif any(token in lname for token in blink_names):
-                for blink_f in range(36, 400, 68):
+                for blink_f in range(36, max(end_frame, 37) + 1, 68):
                     kb.value = 0.0
                     kb.keyframe_insert(data_path="value", frame=blink_f - 2)
                     kb.value = 1.0
@@ -336,7 +453,93 @@ def apply_dialogue_shape_keys(
                     kb.value = 0.0
                     kb.keyframe_insert(data_path="value", frame=blink_f + 3)
                 keyed += 1
+
+            for cue in expression_cues:
+                weights = EXPRESSION_SHAPEKEY_WEIGHTS.get(cue.expression, {})
+                for key_sub, base_w in weights.items():
+                    if key_sub in lname:
+                        cf = max(1, int(round(cue.at_sec * fps)) + 1)
+                        kb.value = max(0.0, min(1.0, base_w * cue.intensity))
+                        kb.keyframe_insert(data_path="value", frame=cf)
+                        keyed += 1
     return keyed
+
+
+def apply_gaze_look_cues(
+    head_or_root_obj: Any,
+    look_cues: tuple[LookCueSpec, ...],
+    fps: int = 24,
+    eye_height_z: float = 1.35,
+) -> None:
+    """Smoothly rotate head/root toward world-space gaze targets in parent-local coordinates."""
+    if not look_cues:
+        return
+    if hasattr(bpy.context, "view_layer") and hasattr(bpy.context.view_layer, "update"):
+        bpy.context.view_layer.update()
+    _normalize_euler_rotation(head_or_root_obj)
+    base_rot = tuple(head_or_root_obj.rotation_euler)
+    origin = (
+        head_or_root_obj.matrix_world.translation.copy()
+        if hasattr(head_or_root_obj, "matrix_world")
+        else Vector((0.0, 0.0, 0.0))
+    )
+    inv_parent_rot = (
+        head_or_root_obj.parent.matrix_world.to_3x3().inverted()
+        if getattr(head_or_root_obj, "parent", None) is not None
+        else None
+    )
+
+    for cue in look_cues:
+        sf = max(1, int(round(cue.at_sec * fps)) + 1)
+        df = max(2, int(round(cue.duration_sec * fps)))
+        world_dir = Vector(
+            (
+                cue.target_xyz[0] - origin.x,
+                cue.target_xyz[1] - origin.y,
+                cue.target_xyz[2] - (origin.z if origin.z > 0.2 else eye_height_z),
+            )
+        )
+        local_dir = (inv_parent_rot @ world_dir) if inv_parent_rot is not None else world_dir
+        horiz = max(1e-4, math.hypot(local_dir.x, local_dir.y))
+
+        if getattr(head_or_root_obj, "parent", None) is not None:
+            yaw = max(-0.82, min(0.82, math.atan2(local_dir.x, -local_dir.y)))
+        else:
+            yaw = max(-0.55, min(0.55, math.atan2(local_dir.x, max(0.25, abs(local_dir.y))) * 0.45))
+        pitch = max(-0.35, min(0.35, -math.atan2(local_dir.z, horiz)))
+
+        head_or_root_obj.keyframe_insert(data_path="rotation_euler", frame=max(1, sf - 2))
+        head_or_root_obj.rotation_euler = (base_rot[0] + pitch, base_rot[1], base_rot[2] + yaw)
+        head_or_root_obj.keyframe_insert(data_path="rotation_euler", frame=sf + df)
+
+
+def apply_procedural_expressions(
+    char_rig: dict[str, Any],
+    expression_cues: tuple[ExpressionCueSpec, ...],
+    fps: int = 24,
+) -> None:
+    """Animate procedural brows and jaw on fallback PS2 characters across expression cues."""
+    brows = char_rig.get("brows", ())
+    jaw = char_rig.get("jaw")
+    for cue in expression_cues:
+        cf = max(1, int(round(cue.at_sec * fps)) + 1)
+        intensity = cue.intensity
+        for idx, brow in enumerate(brows):
+            side = -1.0 if idx == 0 else 1.0
+            if cue.expression == "curious":
+                brow.rotation_euler = (0.0, side * math.radians(10.0 * intensity), 0.0)
+            elif cue.expression == "stern":
+                brow.rotation_euler = (0.0, side * math.radians(-16.0 * intensity), 0.0)
+            elif cue.expression == "shocked":
+                brow.rotation_euler = (0.0, side * math.radians(18.0 * intensity), 0.0)
+            elif cue.expression == "smirk":
+                brow.rotation_euler = (0.0, side * math.radians(12.0 * intensity if idx == 1 else -6.0 * intensity), 0.0)
+            else:
+                brow.rotation_euler = (0.0, side * math.radians(-6.0), 0.0)
+            brow.keyframe_insert(data_path="rotation_euler", frame=cf)
+        if jaw is not None and cue.expression == "shocked":
+            jaw.rotation_euler = (math.radians(16.0 * intensity), 0.0, 0.0)
+            jaw.keyframe_insert(data_path="rotation_euler", frame=cf)
 
 
 def _create_bmesh_loft(
@@ -449,6 +652,51 @@ def _create_streetwear_back_graphic_material(name: str, base_rgba: tuple[float, 
     return mat
 
 
+def _create_pixel_eye_material(name: str, iris_rgb: tuple[float, float, float] = (0.18, 0.14, 0.10)) -> Any:
+    """Create a 128x128 Closest-filtered eye texture with iris, pupil, and crisp white catchlight."""
+    w, h = 128, 128
+    img_name = f"{name}_Tex"
+    existing = bpy.data.images.get(img_name)
+    if existing is not None:
+        bpy.data.images.remove(existing)
+    img = bpy.data.images.new(name=img_name, width=w, height=h, alpha=False)
+    pixels: list[float] = [0.94, 0.93, 0.91, 1.0] * (w * h)
+
+    for y in range(h):
+        for x in range(w):
+            dx = (x - 64) / 64.0
+            dy = (y - 64) / 64.0
+            d2 = dx * dx + dy * dy
+            idx = (y * w + x) * 4
+            if d2 < 0.14:
+                pixels[idx : idx + 3] = (0.04, 0.04, 0.05)
+            elif d2 < 0.34:
+                pixels[idx : idx + 3] = iris_rgb
+            if (x - 76) ** 2 + (y - 78) ** 2 < 81:
+                pixels[idx : idx + 3] = (1.0, 1.0, 1.0)
+
+    img.pixels.foreach_set(pixels)
+    img.pack()
+    mat, nt, bsdf = _new_principled_material(name)
+    set_bsdf_input(bsdf, ("Roughness",), 0.24)
+    tex_coord = nt.nodes.new("ShaderNodeTexCoord")
+    tex_coord.location = (-560, 0)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sep.location = (-380, 0)
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    comb.location = (-220, 0)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.location = (-40, 40)
+    tex.image = img
+    tex.interpolation = "Closest"
+    nt.links.new(tex_coord.outputs["Generated"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["X"], comb.inputs["X"])
+    nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+    nt.links.new(comb.outputs["Vector"], tex.inputs["Vector"])
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
 def build_faceted_ps2_character(
     name: str,
     location: tuple[float, float, float],
@@ -463,17 +711,24 @@ def build_faceted_ps2_character(
     dialogue_beats: tuple[tuple[float, float], ...] = (),
     fps: int = 24,
     back_graphic: bool = False,
+    end_frame: int = 240,
+    expression_cues: tuple[ExpressionCueSpec, ...] = (),
+    look_cues: tuple[LookCueSpec, ...] = (),
 ) -> dict[str, Any]:
-    """Build a sculpted faceted PS2 narrative character with anatomical lofting, hair, glasses, and animated jaw."""
-    skin_mat = create_stylized_diffuse_material(f"{name}_Skin", skin_rgba, roughness=0.66, specular=0.18)
-    hair_mat = create_stylized_diffuse_material(f"{name}_Hair", hair_rgba, roughness=0.80, specular=0.14)
+    """Build a textured faceted PS2 narrative character with anatomical lofting, catchlight eyes, blinks, expressions, and gaze."""
+    skin_dark = (skin_rgba[0] * 0.88, skin_rgba[1] * 0.85, skin_rgba[2] * 0.84, 1.0)
+    skin_mat = create_retro_pixel_material(f"{name}_Skin", skin_dark, skin_rgba, pixel_res=128.0, noise_scale=6.5, roughness=0.66)
+    hair_light = (min(1.0, hair_rgba[0] * 1.45 + 0.04), min(1.0, hair_rgba[1] * 1.35 + 0.03), min(1.0, hair_rgba[2] * 1.3 + 0.02), 1.0)
+    hair_mat = create_retro_pixel_material(f"{name}_Hair", hair_rgba, hair_light, pixel_res=128.0, noise_scale=9.5, roughness=0.78)
     if back_graphic:
         top_mat = _create_streetwear_back_graphic_material(f"{name}_TopGraphic", top_rgba)
     else:
-        top_mat = create_stylized_diffuse_material(f"{name}_Top", top_rgba, roughness=0.78, specular=0.16)
-    bottom_mat = create_stylized_diffuse_material(f"{name}_Bottom", bottom_rgba, roughness=0.82, specular=0.14)
+        top_dark = (top_rgba[0] * 0.84, top_rgba[1] * 0.84, top_rgba[2] * 0.86, 1.0)
+        top_mat = create_retro_pixel_material(f"{name}_Top", top_dark, top_rgba, pixel_res=128.0, noise_scale=7.5, roughness=0.78)
+    bottom_dark = (bottom_rgba[0] * 0.80, bottom_rgba[1] * 0.80, bottom_rgba[2] * 0.82, 1.0)
+    bottom_mat = create_retro_pixel_material(f"{name}_Bottom", bottom_dark, bottom_rgba, pixel_res=128.0, noise_scale=7.0, roughness=0.82)
+    eye_tex_mat = _create_pixel_eye_material(f"{name}_EyeTex")
     eye_white = create_stylized_diffuse_material(f"{name}_EyeWhite", (0.94, 0.94, 0.92, 1.0), roughness=0.35)
-    pupil_mat = create_stylized_diffuse_material(f"{name}_Pupil", (0.04, 0.04, 0.05, 1.0), roughness=0.25)
     metal_mat = create_stylized_diffuse_material(f"{name}_Metal", (0.76, 0.78, 0.82, 1.0), roughness=0.28, specular=0.65)
     lip_mat = create_stylized_diffuse_material(
         f"{name}_Lip",
@@ -584,7 +839,7 @@ def build_faceted_ps2_character(
     # Blazer collar lapels for formal character or crew-neck collar ring for streetwear
     if not back_graphic:
         for side in (-1.0, 1.0):
-            _part(f"Lapel_{'L' if side < 0 else 'R'}", "cube", (side * 0.055, -0.105, 0.44), (0.045, 0.025, 0.18), top_mat, torso_pivot, rot_deg=(12.0, side * 18.0, side * -12.0))
+            _part(f"Lapel_{'L' if side < 0 else 'R'}", "cube", (side * 0.052, -0.092, 0.47), (0.036, 0.012, 0.14), top_mat, torso_pivot, rot_deg=(-8.0, side * 20.0, side * -8.0))
     else:
         _part("CrewCollar", "cyl", (0.0, -0.005, 0.545), (0.145, 0.145, 0.032), top_mat, torso_pivot, verts=10)
 
@@ -629,7 +884,7 @@ def build_faceted_ps2_character(
         (0.25, 0.01, 0.060, 0.070),
     ]
     _create_bmesh_loft(f"{name}_Skull", skull_rings, 10, skin_mat, head_pivot)
-    _part("Nose", "cone", (0.0, -0.106, 0.115), (0.032, 0.050, 0.062), skin_mat, head_pivot, rot_deg=(-80.0, 0.0, 0.0), verts=5)
+    _part("Nose", "cone", (0.0, -0.100, 0.115), (0.026, 0.038, 0.042), skin_mat, head_pivot, rot_deg=(-80.0, 0.0, 0.0), verts=5)
 
     for side in (-1.0, 1.0):
         _part(f"Ear_{'L' if side < 0 else 'R'}", "cube", (side * 0.098, 0.01, 0.12), (0.022, 0.042, 0.056), skin_mat, head_pivot, rot_deg=(0.0, 0.0, side * 10.0))
@@ -657,11 +912,27 @@ def build_faceted_ps2_character(
             jaw_pivot.rotation_euler = (0.0, 0.0, 0.0)
             jaw_pivot.keyframe_insert(data_path="rotation_euler", frame=ef)
 
+    brows: list[Any] = []
+    eyelids: list[Any] = []
     for side in (-1.0, 1.0):
         tag = "L" if side < 0 else "R"
-        _part(f"EyeWhite_{tag}", "cube", (side * 0.038, -0.095, 0.142), (0.034, 0.018, 0.020), eye_white, head_pivot)
-        _part(f"Pupil_{tag}", "cube", (side * 0.038, -0.102, 0.142), (0.015, 0.014, 0.018), pupil_mat, head_pivot)
-        _part(f"Brow_{tag}", "cube", (side * 0.040, -0.099, 0.165), (0.044, 0.016, 0.010), hair_mat, head_pivot, rot_deg=(0.0, side * -6.0, 0.0))
+        _part(f"Eye_{tag}", "cube", (side * 0.038, -0.098, 0.142), (0.036, 0.016, 0.024), eye_tex_mat, head_pivot)
+        lid = _part(f"Eyelid_{tag}", "cube", (side * 0.038, -0.100, 0.153), (0.038, 0.020, 0.004), skin_mat, head_pivot)
+        eyelids.append(lid)
+        brow = _part(f"Brow_{tag}", "cube", (side * 0.040, -0.101, 0.166), (0.044, 0.016, 0.010), hair_mat, head_pivot, rot_deg=(0.0, side * -6.0, 0.0))
+        brows.append(brow)
+
+    # Full-range 3-frame eye blinks across 1..end_frame
+    for lid in eyelids:
+        lid.scale = (0.038, 0.020, 0.004)
+        lid.keyframe_insert(data_path="scale", frame=1)
+        for blink_f in range(36, max(end_frame, 37) + 1, 68):
+            lid.scale = (0.038, 0.020, 0.004)
+            lid.keyframe_insert(data_path="scale", frame=max(1, blink_f - 1))
+            lid.scale = (0.038, 0.020, 0.026)
+            lid.keyframe_insert(data_path="scale", frame=blink_f)
+            lid.scale = (0.038, 0.020, 0.004)
+            lid.keyframe_insert(data_path="scale", frame=blink_f + 2)
 
     if has_glasses:
         for side in (-1.0, 1.0):
@@ -703,11 +974,18 @@ def build_faceted_ps2_character(
         if back_graphic:
             _part("SilverChain", "cyl", (0.0, -0.01, 0.545), (0.155, 0.155, 0.014), metal_mat, torso_pivot, verts=12)
 
-    return {
+    rig = {
         "root": root,
         "torso": torso_pivot,
         "head": head_pivot,
         "jaw": jaw_pivot,
+        "brows": tuple(brows),
+        "eyelids": tuple(eyelids),
         "arms": tuple(arms),
         "target_location": (location[0], location[1], location[2] + pelvis_z + 0.62),
     }
+    if expression_cues:
+        apply_procedural_expressions(rig, expression_cues, fps=fps)
+    if look_cues:
+        apply_gaze_look_cues(head_pivot, look_cues, fps=fps)
+    return rig

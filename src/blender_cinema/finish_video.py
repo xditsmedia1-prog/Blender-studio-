@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 import re
 import subprocess
 from dataclasses import dataclass
 
-
-from dataclasses import dataclass
-
 from .config import AspectPreset, resolve_aspect_dimensions
+from .timeline import StoryboardSpec, export_ass, load_storyboard
 
 
 @dataclass(frozen=True)
@@ -206,47 +205,166 @@ def mix_beat_audio_stems(
     return pathlib.Path(out_wav)
 
 
+def collect_storyboard_stems(
+    storyboard: StoryboardSpec,
+    base_dir: str | pathlib.Path,
+) -> tuple[list[tuple[str, float]], str | None]:
+    """Resolve beat audio cue stems and optional storyboard BGM bed relative to base_dir."""
+    root = pathlib.Path(base_dir).resolve()
+
+    def _resolve_audio(raw_path: str) -> str:
+        p = pathlib.Path(raw_path)
+        if p.is_absolute():
+            return str(p)
+        cand = root / p
+        return str(cand if cand.exists() else p)
+
+    stems: list[tuple[str, float]] = []
+    for beat in storyboard.beats:
+        if beat.audio_cue:
+            stems.append((_resolve_audio(beat.audio_cue), beat.start_sec + beat.audio_offset_sec))
+
+    bgm = _resolve_audio(storyboard.audio_path) if storyboard.audio_path else None
+    return stems, bgm
+
+
+def build_contact_sheet_command(
+    frame_paths: list[str],
+    out_png: str,
+    tile_width: int = 320,
+    columns: int = 4,
+    max_frames: int = 24,
+) -> list[str]:
+    """Construct an FFmpeg command assembling rendered PNG stills into a 320px-tile QA contact sheet."""
+    if not frame_paths:
+        raise ValueError("frame_paths cannot be empty")
+    if tile_width < 64:
+        raise ValueError("tile_width must be >= 64")
+
+    if len(frame_paths) > max_frames:
+        step = (len(frame_paths) - 1) / float(max_frames - 1)
+        selected = [frame_paths[int(round(i * step))] for i in range(max_frames)]
+    else:
+        selected = list(frame_paths)
+
+    cols = max(1, min(columns, len(selected)))
+    rows = max(1, math.ceil(len(selected) / cols))
+    cmd = ["ffmpeg", "-y"]
+    for fp in selected:
+        cmd.extend(["-i", fp])
+
+    if len(selected) == 1:
+        flt = f"[0:v]scale={tile_width}:-1[sheet]"
+    else:
+        inputs = "".join(f"[{i}:v]" for i in range(len(selected)))
+        flt = f"{inputs}concat=n={len(selected)}:v=1:a=0,scale={tile_width}:-1,tile={cols}x{rows}[sheet]"
+
+    cmd.extend(["-filter_complex", flt, "-map", "[sheet]", "-frames:v", "1", out_png])
+    return cmd
+
+
+def generate_contact_sheet(
+    frames_dir: str | pathlib.Path,
+    out_png: str | pathlib.Path | None = None,
+    tile_width: int = 320,
+    columns: int = 4,
+) -> pathlib.Path:
+    """Render a 320px-tile QA contact sheet from PNG frames in frames_dir."""
+    fdir = pathlib.Path(frames_dir).resolve()
+    dest = pathlib.Path(out_png).resolve() if out_png else (fdir / "qa_contact_sheet.png")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    candidates = sorted(
+        p for p in fdir.glob("*.png") if p.resolve() != dest and not p.name.startswith("qa_contact_sheet")
+    )
+    if not candidates:
+        raise FileNotFoundError(f"No PNG frames found in {fdir}")
+    cmd = build_contact_sheet_command([str(p) for p in candidates], str(dest), tile_width=tile_width, columns=columns)
+    subprocess.run(cmd, capture_output=True, text=True, check=True)
+    return dest
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Assemble Blender frames into mastered MP4.")
+    parser = argparse.ArgumentParser(description="Assemble Blender frames into mastered MP4 or QA contact sheet.")
     parser.add_argument("--frames-dir", required=True, help="Directory holding frame_0001.png ...")
-    parser.add_argument("--out", required=True, help="Final output MP4 path")
-    parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--out", default=None, help="Final output MP4 path")
+    parser.add_argument("--storyboard", default=None, help="Optional story.json to auto-mix stems, captions, fps, aspect")
+    parser.add_argument("--fps", type=int, default=None)
     parser.add_argument("--audio", default=None, help="Optional WAV/MP3 audio mix to normalize")
     parser.add_argument("--subtitles", default=None, help="Optional .srt or .ass captions to burn in")
-    parser.add_argument("--aspect", choices=("16:9", "9:16"), default="16:9")
+    parser.add_argument("--aspect", choices=("16:9", "9:16"), default=None)
     parser.add_argument("--subtitle-margin", type=int, default=None)
+    parser.add_argument(
+        "--contact-sheet",
+        nargs="?",
+        const="AUTO",
+        default=None,
+        help="Generate a 320px-tile QA contact sheet PNG (defaults to <frames-dir>/qa_contact_sheet.png)",
+    )
     args = parser.parse_args()
 
     frames_dir = pathlib.Path(args.frames_dir).resolve()
+    if args.contact_sheet is not None:
+        sheet_dest = None if args.contact_sheet == "AUTO" else pathlib.Path(args.contact_sheet).resolve()
+        sheet = generate_contact_sheet(frames_dir, out_png=sheet_dest, tile_width=320, columns=4)
+        print(f"CONTACT_SHEET_DONE path={sheet}")
+        if not args.out:
+            return
+
+    if not args.out:
+        parser.error("--out is required unless only --contact-sheet is requested")
+
     out_mp4 = pathlib.Path(args.out).resolve()
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     pattern = str(frames_dir / "frame_%04d.png")
-    subs = str(pathlib.Path(args.subtitles).resolve()) if args.subtitles else None
 
-    if args.audio:
+    sb: StoryboardSpec | None = None
+    if args.storyboard:
+        sb_path = pathlib.Path(args.storyboard).resolve()
+        sb = load_storyboard(sb_path)
+
+    fps = args.fps if args.fps is not None else (sb.fps if sb is not None else 30)
+    aspect: AspectPreset = args.aspect if args.aspect is not None else (sb.aspect if sb is not None else "16:9")
+
+    subs: str | None = str(pathlib.Path(args.subtitles).resolve()) if args.subtitles else None
+    if subs is None and sb is not None and any(beat.caption.strip() for beat in sb.beats):
+        ass_path = export_ass(sb, out_mp4.with_suffix(".ass"), aspect=aspect)
+        subs = str(ass_path)
+
+    audio_file: str | None = str(pathlib.Path(args.audio).resolve()) if args.audio else None
+    temp_mix_wav: pathlib.Path | None = None
+    if audio_file is None and sb is not None:
+        stems, bgm = collect_storyboard_stems(sb, pathlib.Path(args.storyboard).resolve().parent)
+        if stems or bgm:
+            temp_mix_wav = out_mp4.with_name(f"{out_mp4.stem}_mix.wav")
+            mix_beat_audio_stems(stems, str(temp_mix_wav), bgm_path=bgm)
+            audio_file = str(temp_mix_wav)
+
+    if audio_file:
         raw_tmp = out_mp4.with_name(f"{out_mp4.stem}_raw.mp4")
         subprocess.run(
             build_video_encode_command(
                 pattern,
                 str(raw_tmp),
-                fps=args.fps,
-                audio_path=args.audio,
+                fps=fps,
+                audio_path=audio_file,
                 subtitles_path=subs,
-                aspect=args.aspect,
+                aspect=aspect,
                 subtitle_margin=args.subtitle_margin,
             ),
             check=True,
         )
-        master_audio_2pass(str(raw_tmp), str(out_mp4))
+        master_audio_2pass(str(raw_tmp), str(out_mp4), target_lufs=-14.0, true_peak=-1.5)
         raw_tmp.unlink(missing_ok=True)
+        if temp_mix_wav is not None:
+            temp_mix_wav.unlink(missing_ok=True)
     else:
         subprocess.run(
             build_video_encode_command(
                 pattern,
                 str(out_mp4),
-                fps=args.fps,
+                fps=fps,
                 subtitles_path=subs,
-                aspect=args.aspect,
+                aspect=aspect,
                 subtitle_margin=args.subtitle_margin,
             ),
             check=True,
