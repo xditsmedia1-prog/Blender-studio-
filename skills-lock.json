@@ -1,10 +1,38 @@
 {
   "skills": {
+    "blender-camera-framing": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "87685a2b53865abc692594e1781017b5f80a7953a31899347da1d36dd64b246c",
+      "skillPath": "skills/blender-camera-framing/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-lighting-lookdev": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "92434d5a655cf974a9ab50367065e0df15ec63b4507000305dc38954a737b14b",
+      "skillPath": "skills/blender-lighting-lookdev/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
     "procedural-blender-animation": {
       "commit": "0b13fe9cdc30b79fc08aee9e1c29b2e395c67ede",
       "computedHash": "c6aea26fba29d82630f9c163db09d34d583184713a5f982f4686485c12d1f5c5",
       "skillPath": "skills/procedural-blender-animation/SKILL.md",
       "source": "remi-kailli/blender-procedural-animation-skill",
+      "sourceType": "github"
+    },
+    "roblox-animation": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "cc2ee0a2ee1c44c4dc912bf426c4f695510eaa485c256aa9915fd857e42b94cd",
+      "skillPath": "skills/roblox-animation/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-cutscene": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "67783de96cb50e4367230a89c525cc20cf46e891cae20830509ac9f3b87a4a19",
+      "skillPath": "skills/roblox-cutscene/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
       "sourceType": "github"
     },
     "three-d-body-animation": {

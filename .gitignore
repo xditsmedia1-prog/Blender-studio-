@@ -14,20 +14,32 @@ venv/
 # Heavy binary outputs & downloaded models
 renders/
 output/
-assets/*.glb
-assets/*.gltf
-assets/*.blend
-assets/*.hdr
-assets/*.exr
-assets/characters/*.glb
-assets/characters/*.gltf
-assets/characters/*.fbx
-assets/characters/*.blend
-assets/props/*.glb
-assets/props/*.gltf
-assets/props/*.fbx
-assets/props/*.blend
+assets/**/*.glb
+assets/**/*.gltf
+assets/**/*.fbx
+assets/**/*.blend
+assets/**/*.hdr
+assets/**/*.exr
+assets/**/*.png
+assets/**/*.jpg
+assets/**/*.jpeg
+assets/**/*.webp
+assets/**/*.mp3
+assets/**/*.wav
+assets/**/*.ogg
+!assets/**/.gitkeep
+!assets/**/README.md
+!assets/catalog.json
+
+# Project outputs & reference media
 projects/**/renders/
 projects/**/renders*/
 projects/**/output/
 reference/
+
+# Local audit artifacts
+AUDIT_*.md
+CLUSTER_DECISION_MATRIX_FOR_NEON4.md
+PROJECT_AUDIT_BUNDLE*.txt
+NEON_FULL_AUDIT_BUNDLE*.txt
+audit_for_neon/
