@@ -3,11 +3,20 @@
 from dataclasses import dataclass
 from typing import Literal
 
-RenderStage = Literal["preview", "final"]
+RenderStage = Literal["preview", "eevee_raytraced", "hybrid", "final"]
 AspectPreset = Literal["16:9", "9:16"]
-MoodPreset = Literal["moody_hangar", "vibrant_daylight", "bright_studio", "pastel_explainer", "golden_sunset"]
-StylePreset = Literal["cycles_pbr", "vibrant_lowpoly", "ps1_retro", "ps2_faceted"]
-CaptionPreset = Literal["bold_reels", "ps2_pixel"]
+MoodPreset = Literal[
+    "moody_hangar",
+    "vibrant_daylight",
+    "bright_studio",
+    "pastel_explainer",
+    "golden_sunset",
+    "neon_rooftop",
+    "two_suns_pastel",
+    "midnight_headlights",
+]
+StylePreset = Literal["cycles_pbr", "vibrant_lowpoly", "ps1_retro", "ps2_faceted", "roblox_3d"]
+CaptionPreset = Literal["bold_reels", "ps2_pixel", "roblox_cinematic", "roblox_word_pop"]
 AssetMaterialMode = Literal["adapt", "preserve", "override"]
 ExpressionPreset = Literal["neutral", "curious", "stern", "confident", "shocked", "smirk"]
 
@@ -36,7 +45,14 @@ class SceneRenderConfig:
     start_frame: int = 1
     end_frame: int = 150
     samples_preview: int = 24
+    samples_eevee: int = 20
     samples_final: int = 128
+    samples_cycles_hero: int = 56
+    cycles_noise_threshold: float = 0.03
+    cycles_max_bounces: int = 6
+    cycles_diffuse_bounces: int = 2
+    cycles_glossy_bounces: int = 2
+    use_persistent_data: bool = True
     adaptive_threshold: float = 0.02
     max_bounces: int = 8
     use_optix: bool = True
@@ -49,8 +65,10 @@ class SceneRenderConfig:
         object.__setattr__(self, "width", resolved_w)
         object.__setattr__(self, "height", resolved_h)
 
-        if self.stage not in ("preview", "final"):
-            raise ValueError(f"stage must be 'preview' or 'final', got {self.stage!r}")
+        if self.stage not in ("preview", "eevee_raytraced", "hybrid", "final"):
+            raise ValueError(
+                f"stage must be 'preview', 'eevee_raytraced', 'hybrid', or 'final', got {self.stage!r}"
+            )
         if resolved_w <= 0 or resolved_h <= 0:
             raise ValueError("width and height must be positive integers")
         if self.fps <= 0:
@@ -62,7 +80,11 @@ class SceneRenderConfig:
 
     @property
     def active_samples(self) -> int:
-        return self.samples_preview if self.stage == "preview" else self.samples_final
+        if self.stage == "preview":
+            return self.samples_preview
+        if self.stage in ("eevee_raytraced", "hybrid"):
+            return self.samples_eevee
+        return self.samples_final
 
 
 @dataclass(frozen=True)
@@ -88,6 +110,60 @@ class RetroRenderSpec:
             raise ValueError("scanline_density must be positive")
         if self.texture_pixel_res < 16.0:
             raise ValueError("texture_pixel_res must be >= 16")
+
+
+RobloxSurfacePreset = Literal["soft_matte", "toy_gloss"]
+
+
+@dataclass(frozen=True)
+class RobloxRenderSpec:
+    """Cinematic Roblox R6/R15 lookdev, unified surface presets, DoF, and motion-blur settings."""
+
+    surface_preset: RobloxSurfacePreset = "soft_matte"
+    bevel_width: float = 0.015
+    plastic_roughness: float = 0.68
+    coat_weight: float = 0.0
+    coat_roughness: float = 0.45
+    specular_ior_level: float = 0.22
+    dof_fstop: float = 2.6
+    motion_blur_shutter: float = 0.25
+    bloom_strength: float = 0.16
+    ao_compositor_factor: float = 0.20
+
+    def __post_init__(self) -> None:
+        if self.surface_preset not in ("soft_matte", "toy_gloss"):
+            raise ValueError(f"surface_preset must be 'soft_matte' or 'toy_gloss', got {self.surface_preset!r}")
+        if self.bevel_width < 0.0:
+            raise ValueError("bevel_width must be >= 0")
+        if not (0.04 <= self.plastic_roughness <= 1.0):
+            raise ValueError("plastic_roughness must be within [0.04, 1.0]")
+        if not (0.0 <= self.coat_weight <= 1.0):
+            raise ValueError("coat_weight must be within [0.0, 1.0]")
+        if self.dof_fstop <= 0.0:
+            raise ValueError("dof_fstop must be positive")
+        if not (0.0 <= self.motion_blur_shutter <= 1.0):
+            raise ValueError("motion_blur_shutter must be within [0.0, 1.0]")
+        if not (0.0 <= self.ao_compositor_factor <= 0.8):
+            raise ValueError("ao_compositor_factor must be within [0.0, 0.8]")
+
+    @classmethod
+    def for_preset(cls, preset: RobloxSurfacePreset = "soft_matte", **overrides: float) -> "RobloxRenderSpec":
+        if preset == "toy_gloss":
+            base = dict(
+                surface_preset="toy_gloss",
+                bevel_width=0.014,
+                plastic_roughness=0.26,
+                coat_weight=0.45,
+                coat_roughness=0.14,
+                specular_ior_level=0.55,
+                dof_fstop=2.2,
+                motion_blur_shutter=0.35,
+                bloom_strength=0.28,
+            )
+        else:
+            base = dict(surface_preset="soft_matte")
+        base.update(overrides)
+        return cls(**base)  # type: ignore[arg-type]
 
 
 @dataclass(frozen=True)
@@ -120,6 +196,7 @@ class MoodSpec:
     world_strength: float = 0.85
     sun_elevation_deg: float = 42.0
     sun_rotation_deg: float = 35.0
+    sun_angle_deg: float = 2.2
     key_type: Literal["SUN", "AREA", "SPOT"] = "AREA"
     key_energy: float = 1400.0
     key_color: tuple[float, float, float] = (1.0, 0.97, 0.92)
@@ -217,6 +294,57 @@ MOOD_PRESETS: dict[MoodPreset, MoodSpec] = {
         exposure=-0.35,
         agx_look="AgX - Medium Contrast",
     ),
+    "neon_rooftop": MoodSpec(
+        mood="neon_rooftop",
+        world_type="color",
+        sky_color_rgba=(0.035, 0.055, 0.12, 1.0),
+        world_strength=0.42,
+        key_type="AREA",
+        key_energy=380.0,
+        key_color=(1.0, 0.80, 0.54),
+        fill_energy=130.0,
+        fill_color=(0.24, 0.52, 0.98),
+        rim_energy=540.0,
+        rim_color=(0.18, 0.88, 1.0),
+        backdrop_rgba=(0.07, 0.09, 0.15, 1.0),
+        exposure=0.10,
+        agx_look="AgX - Medium High Contrast",
+    ),
+    "two_suns_pastel": MoodSpec(
+        mood="two_suns_pastel",
+        world_type="color",
+        sky_color_rgba=(0.24, 0.50, 0.88, 1.0),
+        world_strength=0.72,
+        sun_elevation_deg=26.0,
+        sun_rotation_deg=18.0,
+        sun_angle_deg=10.0,
+        key_type="SUN",
+        key_energy=2.7,
+        key_color=(1.0, 0.89, 0.68),
+        fill_energy=185.0,
+        fill_color=(0.68, 0.82, 0.98),
+        rim_energy=190.0,
+        rim_color=(1.0, 0.82, 0.54),
+        backdrop_rgba=(0.20, 0.48, 0.16, 1.0),
+        exposure=-0.42,
+        agx_look="AgX - Medium Contrast",
+    ),
+    "midnight_headlights": MoodSpec(
+        mood="midnight_headlights",
+        world_type="color",
+        sky_color_rgba=(0.015, 0.022, 0.072, 1.0),
+        world_strength=0.22,
+        key_type="AREA",
+        key_energy=26.0,
+        key_color=(0.66, 0.78, 1.0),
+        fill_energy=18.0,
+        fill_color=(0.18, 0.30, 0.72),
+        rim_energy=110.0,
+        rim_color=(0.30, 0.52, 0.98),
+        backdrop_rgba=(0.04, 0.05, 0.10, 1.0),
+        exposure=-0.36,
+        agx_look="AgX - Medium Contrast",
+    ),
 }
 
 
@@ -284,7 +412,8 @@ class LookCueSpec:
 class AssetPlacementSpec:
     """Reusable placement, scaling, animation, and style-adaptation spec for .glb/.fbx assets."""
 
-    path: str
+    path: str = ""
+    catalog_id: str | None = None
     name: str = "HeroAsset"
     target_height: float = 1.75
     location: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -304,8 +433,8 @@ class AssetPlacementSpec:
     look_cues: tuple[LookCueSpec, ...] = ()
 
     def __post_init__(self) -> None:
-        if not self.path:
-            raise ValueError("AssetPlacementSpec.path cannot be empty")
+        if not self.path and not self.catalog_id:
+            raise ValueError("AssetPlacementSpec requires either path or catalog_id")
         if self.target_height <= 0.0:
             raise ValueError("target_height must be positive")
         if self.anim_start_frame < 1:

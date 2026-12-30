@@ -201,6 +201,11 @@ def _adapt_material_for_style(mat: Any, style: StylePreset) -> None:
             elif style == "ps1_retro":
                 set_bsdf_input(node, ("Roughness",), 0.88)
                 set_bsdf_input(node, ("Specular IOR Level", "Specular"), 0.14)
+            elif style == "roblox_3d":
+                set_bsdf_input(node, ("Roughness",), 0.26)
+                set_bsdf_input(node, ("Specular IOR Level", "Specular"), 0.55)
+                set_bsdf_input(node, ("Coat Weight", "Clearcoat"), 0.45)
+                set_bsdf_input(node, ("Coat Roughness", "Clearcoat Roughness"), 0.14)
 
 
 def _apply_style_to_meshes(
@@ -410,6 +415,162 @@ def load_hero_or_prop(
             spec.ground_z + spec.target_height * 0.55,
         ),
     }
+
+
+def instantiate_glb_asset(
+    spec: AssetPlacementSpec,
+    style: StylePreset = "roblox_3d",
+    proto_cache: dict[str, Any] | None = None,
+    target_collection: Any | None = None,
+) -> dict[str, Any]:
+    """Place a static .glb/.gltf/.fbx via Collection Instancing for near-zero duplicate VRAM."""
+    if spec.action_clips or spec.expression_cues or spec.dialogue_beats or spec.look_cues:
+        raise ValueError(
+            f"instantiate_glb_asset() only supports static props/buildings/foliage; "
+            f"use load_hero_or_prop() for animated asset {spec.name!r}"
+        )
+    cache = proto_cache if proto_cache is not None else {}
+    asset_path = pathlib.Path(spec.path).resolve()
+    if not asset_path.exists():
+        raise FileNotFoundError(f"Asset file not found: {asset_path}")
+
+    cache_key = f"{asset_path}|{spec.target_height:.4f}|{style}|{spec.material_mode}"
+    proto_col = cache.get(cache_key)
+    if proto_col is None:
+        proto_name = f"_PROTO_{asset_path.stem}"
+        suffix_idx = 1
+        while proto_name in bpy.data.collections:
+            proto_name = f"_PROTO_{asset_path.stem}_{suffix_idx}"
+            suffix_idx += 1
+        proto_col = bpy.data.collections.new(proto_name)
+        bpy.context.scene.collection.children.link(proto_col)
+        # Keep collection hide_render=False so collection instances remain visible at render time;
+        # hide the prototype exclusively via ViewLayer exclusion!
+        proto_col.hide_render = False
+        proto_col.hide_viewport = False
+
+        before_objs = set(bpy.data.objects)
+        suffix = asset_path.suffix.lower()
+        if suffix in (".glb", ".gltf"):
+            bpy.ops.import_scene.gltf(filepath=str(asset_path))
+        elif suffix == ".fbx":
+            bpy.ops.import_scene.fbx(filepath=str(asset_path))
+        else:
+            raise ValueError(f"Unsupported asset format {suffix!r}; expected .glb, .gltf, or .fbx")
+
+        imported = [obj for obj in bpy.data.objects if obj not in before_objs]
+        imported_set = set(imported)
+        mesh_objects = [obj for obj in imported if obj.type == "MESH"]
+
+        # Reject rigged/animated/shape-keyed hero assets from static Collection Instancing
+        has_rig = any(obj.type == "ARMATURE" for obj in imported)
+        has_anim = any(
+            getattr(getattr(obj, "animation_data", None), "action", None) is not None for obj in imported
+        )
+        has_shapes = any(
+            getattr(getattr(obj, "data", None), "shape_keys", None) is not None for obj in mesh_objects
+        )
+        if has_rig or has_anim or has_shapes:
+            for obj in imported:
+                bpy.data.objects.remove(obj, do_unlink=True)
+            bpy.data.collections.remove(proto_col)
+            raise ValueError(
+                f"Asset {asset_path.name!r} is rigged/animated/shape-keyed; "
+                f"use load_hero_or_prop() instead of static Collection Instancing"
+            )
+
+        proto_root = bpy.data.objects.new(f"{proto_name}_Root", None)
+        proto_col.objects.link(proto_root)
+        for obj in imported:
+            _normalize_euler_rotation(obj)
+            for col in list(obj.users_collection):
+                col.objects.unlink(obj)
+            proto_col.objects.link(obj)
+            if obj.parent is None or obj.parent not in imported_set:
+                obj.parent = proto_root
+
+        bpy.context.view_layer.update()
+        mins, maxs = _compute_world_bounds(mesh_objects)
+        current_height = max(1e-4, maxs.z - mins.z)
+        scale_factor = spec.target_height / current_height
+        proto_root.scale = (scale_factor, scale_factor, scale_factor)
+        bpy.context.view_layer.update()
+
+        mins_s, maxs_s = _compute_world_bounds(mesh_objects)
+        center_x = 0.5 * (mins_s.x + maxs_s.x)
+        center_y = 0.5 * (mins_s.y + maxs_s.y)
+        proto_root.location = (-center_x, -center_y, -mins_s.z)
+        _apply_style_to_meshes(mesh_objects, style=style, spec=spec)
+        bpy.context.view_layer.update()
+
+        # Exclude prototype strictly on the ViewLayer (NOT hide_render!) so instances render cleanly
+        layer_children = bpy.context.view_layer.layer_collection.children
+        if proto_col.name in layer_children:
+            layer_children[proto_col.name].exclude = True
+
+        cache[cache_key] = proto_col
+
+    inst = bpy.data.objects.new(spec.name, None)
+    inst.instance_type = "COLLECTION"
+    inst.instance_collection = proto_col
+    inst.location = (spec.location[0], spec.location[1], spec.ground_z + spec.location[2])
+    inst.rotation_euler = tuple(math.radians(a) for a in spec.rotation_deg)
+    dest_col = target_collection if target_collection is not None else bpy.context.collection
+    dest_col.objects.link(inst)
+    return {"root": inst, "instance": inst, "proto_collection": proto_col, "cached_key": cache_key}
+
+
+def attach_head_accessory_glb(
+    head_pivot: Any,
+    glb_path: str | pathlib.Path,
+    style: StylePreset = "roblox_3d",
+    scale_to_head_width: float = 0.46,
+    z_offset: float = 0.22,
+    name: str | None = None,
+) -> dict[str, Any] | None:
+    """Snap a sculpted .glb hair/cap/hat/glasses accessory onto a character's HeadPivot."""
+    asset_path = pathlib.Path(glb_path).resolve()
+    if not asset_path.exists():
+        return None
+
+    before_objs = set(bpy.data.objects)
+    suffix = asset_path.suffix.lower()
+    if suffix in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=str(asset_path))
+    elif suffix == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=str(asset_path))
+    else:
+        raise ValueError(f"Unsupported accessory format {suffix!r}")
+
+    imported = [obj for obj in bpy.data.objects if obj not in before_objs]
+    imported_set = set(imported)
+    mesh_objects = [obj for obj in imported if obj.type == "MESH"]
+    if not mesh_objects:
+        return None
+
+    acc_root = bpy.data.objects.new(name or f"HeadAcc_{asset_path.stem}", None)
+    bpy.context.collection.objects.link(acc_root)
+    for obj in imported:
+        _normalize_euler_rotation(obj)
+        if obj.parent is None or obj.parent not in imported_set:
+            obj.parent = acc_root
+
+    bpy.context.view_layer.update()
+    mins, maxs = _compute_world_bounds(mesh_objects)
+    width = max(1e-4, maxs.x - mins.x)
+    scale_factor = scale_to_head_width / width
+    acc_root.scale = (scale_factor, scale_factor, scale_factor)
+    bpy.context.view_layer.update()
+
+    mins_s, maxs_s = _compute_world_bounds(mesh_objects)
+    cx = 0.5 * (mins_s.x + maxs_s.x)
+    cy = 0.5 * (mins_s.y + maxs_s.y)
+    acc_root.parent = head_pivot
+    acc_root.location = (-cx, -cy, z_offset - mins_s.z)
+
+    dummy_spec = AssetPlacementSpec(path=str(asset_path), name=acc_root.name, target_height=max(0.1, maxs_s.z - mins_s.z))
+    _apply_style_to_meshes(mesh_objects, style=style, spec=dummy_spec)
+    return {"root": acc_root, "meshes": mesh_objects, "imported": imported}
 
 
 def apply_dialogue_shape_keys(
@@ -989,3 +1150,97 @@ def build_faceted_ps2_character(
     if look_cues:
         apply_gaze_look_cues(head_pivot, look_cues, fps=fps)
     return rig
+
+
+def apply_character_life_layer(
+    rig: dict[str, Any],
+    fps: int,
+    end_frame: int,
+    phase_offset: float = 0.0,
+    breath_amp: float = 0.022,
+    sway_deg: float = 1.8,
+    head_drift_deg: float = 2.5,
+    arm_sway_deg: float = 3.0,
+    skip_breathing_ranges: tuple[tuple[int, int], ...] = (),
+    animate_arms: bool = True,
+    animate_head: bool = True,
+    animate_torso_rot: bool = True,
+) -> None:
+    """Attach organic continuous breathing, weight shift, arm counter-sway, and micro head drift to an R6/R15 rig."""
+    torso = rig.get("torso_pivot") or rig.get("torso")
+    head = rig.get("head_pivot") or rig.get("head")
+    arms_val = rig.get("arms")
+    arm_l = rig.get("arm_l") or (arms_val.get("L") if isinstance(arms_val, dict) else (arms_val[0] if isinstance(arms_val, (list, tuple)) and len(arms_val) > 0 else None))
+    arm_r = rig.get("arm_r") or (arms_val.get("R") if isinstance(arms_val, dict) else (arms_val[1] if isinstance(arms_val, (list, tuple)) and len(arms_val) > 1 else None))
+
+    def _in_skip(frame: int) -> bool:
+        return any(a <= frame <= b for a, b in skip_breathing_ranges)
+
+    base_torso_scale = tuple(torso.scale) if torso is not None else (1.0, 1.0, 1.0)
+    base_torso_rot = tuple(torso.rotation_euler) if torso is not None else (0.0, 0.0, 0.0)
+    base_head_rot = tuple(head.rotation_euler) if head is not None else (0.0, 0.0, 0.0)
+    base_al_rot = tuple(arm_l.rotation_euler) if arm_l is not None else (0.0, 0.0, 0.0)
+    base_ar_rot = tuple(arm_r.rotation_euler) if arm_r is not None else (0.0, 0.0, 0.0)
+
+    step = max(6, int(round(fps * 0.40)))
+    frames = sorted(set(list(range(1, end_frame + 1, step)) + [end_frame]))
+    for f in frames:
+        if _in_skip(f):
+            continue
+        t_sec = (f - 1) / float(max(1, fps))
+        cyc = math.sin(2.0 * math.pi * t_sec / 2.4 + phase_offset)
+        cyc_slow = math.cos(2.0 * math.pi * t_sec / 3.8 + phase_offset * 0.7)
+        if torso is not None:
+            torso.scale = (
+                base_torso_scale[0] * (1.0 - breath_amp * 0.25 * cyc),
+                base_torso_scale[1] * (1.0 - breath_amp * 0.15 * cyc),
+                base_torso_scale[2] * (1.0 + breath_amp * (0.5 + 0.5 * cyc)),
+            )
+            torso.keyframe_insert(data_path="scale", frame=f)
+            if animate_torso_rot:
+                torso.rotation_euler = (
+                    base_torso_rot[0] + math.radians(sway_deg * cyc),
+                    base_torso_rot[1] + math.radians(sway_deg * 0.55 * cyc_slow),
+                    base_torso_rot[2],
+                )
+                torso.keyframe_insert(data_path="rotation_euler", frame=f)
+        if head is not None and animate_head:
+            head.rotation_euler = (
+                base_head_rot[0] + math.radians(head_drift_deg * 0.65 * cyc),
+                base_head_rot[1],
+                base_head_rot[2] + math.radians(head_drift_deg * cyc_slow),
+            )
+            head.keyframe_insert(data_path="rotation_euler", frame=f)
+        if arm_l is not None and animate_arms:
+            arm_l.rotation_euler = (
+                base_al_rot[0] + math.radians(arm_sway_deg * cyc_slow),
+                base_al_rot[1],
+                base_al_rot[2] - math.radians(abs(cyc) * 1.4),
+            )
+            arm_l.keyframe_insert(data_path="rotation_euler", frame=f)
+        if arm_r is not None and animate_arms:
+            arm_r.rotation_euler = (
+                base_ar_rot[0] - math.radians(arm_sway_deg * cyc_slow),
+                base_ar_rot[1],
+                base_ar_rot[2] + math.radians(abs(cyc) * 1.4),
+            )
+            arm_r.keyframe_insert(data_path="rotation_euler", frame=f)
+
+
+def compute_blink_ranges(
+    end_frame: int,
+    fps: int,
+    seed: int = 0,
+    avoid_ranges: tuple[tuple[int, int], ...] = (),
+) -> list[tuple[int, int]]:
+    """Return staggered 3-frame blink intervals every ~2.6-3.4s avoiding dramatic impact frames."""
+    ranges: list[tuple[int, int]] = []
+    cur = int(round(fps * (1.2 + (seed % 5) * 0.35)))
+    idx = 0
+    while cur + 3 < end_frame:
+        if not any(a - 4 <= cur <= b + 4 for a, b in avoid_ranges):
+            ranges.append((cur, cur + 2))
+        gap_s = 2.6 + ((seed * 3 + idx * 7) % 9) * 0.1
+        cur += max(24, int(round(fps * gap_s)))
+        idx += 1
+    return ranges

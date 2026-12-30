@@ -564,3 +564,86 @@ def configure_ps2_cinema_compositor(scene: Any, bloom_strength: float = 0.20) ->
             scene.render.use_compositing = False
         print(f"COMPOSITOR_WARN err={exc}")
         return False
+
+
+def configure_roblox_cinema_compositor(
+    scene: Any,
+    bloom_strength: float = 0.16,
+    ao_factor: float = 0.20,
+) -> bool:
+    """Multiply gamma-lifted AO render pass gently (zero skin stipple) before subtle Fog Glow bloom."""
+    try:
+        if hasattr(scene, "render") and hasattr(scene.render, "use_compositing"):
+            scene.render.use_compositing = True
+
+        view_layers = getattr(scene, "view_layers", ())
+        if len(view_layers) > 0 and hasattr(view_layers[0], "use_pass_ambient_occlusion"):
+            view_layers[0].use_pass_ambient_occlusion = True
+
+        is_blender5 = hasattr(scene, "compositing_node_group")
+        if is_blender5:
+            nt = bpy.data.node_groups.new("RobloxCinemaCompositor", "CompositorNodeTree")
+            scene.compositing_node_group = nt
+            nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            comp = nt.nodes.new("NodeGroupOutput")
+        else:
+            scene.use_nodes = True
+            nt = scene.node_tree
+            nt.nodes.clear()
+            comp = nt.nodes.new("CompositorNodeComposite")
+
+        rlayers = nt.nodes.new("CompositorNodeRLayers")
+        rlayers.location = (-640, 0)
+        comp.location = (620, 0)
+        last_socket = rlayers.outputs["Image"]
+
+        # Gentle gamma-lifted AO multiply only when AO pass socket is exposed
+        if ao_factor > 0.0 and "AO" in rlayers.outputs:
+            gamma_type = "ShaderNodeGamma" if is_blender5 else "CompositorNodeGamma"
+            gamma_ao = nt.nodes.new(gamma_type)
+            gamma_ao.location = (-360, -220)
+            _set_socket(gamma_ao, "Gamma", 0.58)
+            in_g = gamma_ao.inputs["Color"] if "Color" in gamma_ao.inputs else gamma_ao.inputs["Image"]
+            out_g = gamma_ao.outputs["Color"] if "Color" in gamma_ao.outputs else gamma_ao.outputs["Image"]
+            nt.links.new(rlayers.outputs["AO"], in_g)
+
+            if is_blender5:
+                mix_ao = nt.nodes.new("ShaderNodeMix")
+                mix_ao.data_type = "RGBA"
+                mix_ao.blend_type = "MULTIPLY"
+                mix_ao.location = (-140, 0)
+                mix_ao.inputs[0].default_value = ao_factor
+                nt.links.new(last_socket, mix_ao.inputs[6])
+                nt.links.new(out_g, mix_ao.inputs[7])
+                last_socket = mix_ao.outputs[2]
+            else:
+                mix_ao = nt.nodes.new("CompositorNodeMixRGB")
+                mix_ao.blend_type = "MULTIPLY"
+                mix_ao.location = (-140, 0)
+                mix_ao.inputs["Fac"].default_value = ao_factor
+                nt.links.new(last_socket, mix_ao.inputs[1])
+                nt.links.new(out_g, mix_ao.inputs[2])
+                last_socket = mix_ao.outputs["Image"]
+
+        glare = nt.nodes.new("CompositorNodeGlare")
+        glare.location = (220, 0)
+        if is_blender5:
+            _set_socket(glare, "Type", "Fog Glow")
+            _set_socket(glare, "Quality", "Medium")
+            _set_socket(glare, "Threshold", 0.92)
+            _set_socket(glare, "Strength", bloom_strength)
+        else:
+            glare.glare_type = "FOG_GLOW"
+            glare.quality = "MEDIUM"
+            glare.threshold = 0.92
+            glare.mix = -0.64
+
+        nt.links.new(last_socket, glare.inputs["Image"])
+        comp_input = comp.inputs["Image"] if "Image" in comp.inputs else comp.inputs[0]
+        nt.links.new(glare.outputs["Image"], comp_input)
+        return True
+    except Exception as exc:
+        if hasattr(scene, "render") and hasattr(scene.render, "use_compositing"):
+            scene.render.use_compositing = False
+        print(f"COMPOSITOR_WARN err={exc}")
+        return False
