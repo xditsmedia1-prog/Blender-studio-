@@ -31,7 +31,15 @@ def format_ffmpeg_subtitle_filter(
     """Build an FFmpeg libass filter string with Windows-safe path escaping."""
     resolve_aspect_dimensions(aspect)
     sub_path = pathlib.Path(subtitle_path)
-    escaped = str(sub_path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+    escaped = (
+        str(sub_path)
+        .replace("\\", "/")
+        .replace(":", "\\:")
+        .replace("'", "\\'")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+        .replace(";", "\\;")
+    )
     if sub_path.suffix.lower() == ".ass":
         return f"ass='{escaped}'"
 
@@ -44,6 +52,73 @@ def format_ffmpeg_subtitle_filter(
     return f"subtitles='{escaped}':force_style='{style}'"
 
 
+_ENCODER_ARGS: dict[str, list[str]] = {
+    "h264_nvenc": ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "17", "-b:v", "0"],
+    "h264_qsv": ["-c:v", "h264_qsv", "-global_quality", "18"],
+    "h264_amf": ["-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", "17", "-qp_p", "19"],
+    "h264_videotoolbox": ["-c:v", "h264_videotoolbox", "-q:v", "68"],
+    "libx264": ["-c:v", "libx264", "-preset", "slow", "-crf", "16"],
+}
+_ENCODER_PROBE_ORDER: tuple[str, ...] = (
+    "h264_nvenc",
+    "h264_qsv",
+    "h264_amf",
+    "h264_videotoolbox",
+    "libx264",
+)
+_ENCODER_CACHE: dict[str, str] = {}
+
+
+def _test_encoder_works(codec: str, timeout_sec: int = 15) -> bool:
+    args = _ENCODER_ARGS[codec]
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=duration=0.15:size=256x256:rate=30",
+        "-frames:v",
+        "4",
+        "-pix_fmt",
+        "yuv420p",
+        *args,
+        "-f",
+        "null",
+        "-",
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec)
+        return res.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def probe_video_encoder(preferred: str = "auto") -> str:
+    """Return the fastest working H.264 encoder via a cached 4-frame lavfi probe."""
+    key = preferred.lower().strip()
+    if key in _ENCODER_CACHE:
+        return _ENCODER_CACHE[key]
+
+    if key in ("x264", "libx264"):
+        _ENCODER_CACHE[key] = "libx264"
+        return "libx264"
+
+    if key in ("nvenc", "h264_nvenc"):
+        chosen = "h264_nvenc" if _test_encoder_works("h264_nvenc") else "libx264"
+        _ENCODER_CACHE[key] = chosen
+        return chosen
+
+    for codec in _ENCODER_PROBE_ORDER[:-1]:
+        if _test_encoder_works(codec):
+            _ENCODER_CACHE[key] = codec
+            return codec
+
+    _ENCODER_CACHE[key] = "libx264"
+    return "libx264"
+
+
 def build_video_encode_command(
     frames_pattern: str,
     out_mp4: str,
@@ -53,6 +128,7 @@ def build_video_encode_command(
     subtitles_path: str | None = None,
     aspect: AspectPreset = "16:9",
     subtitle_margin: int | None = None,
+    encoder: str = "x264",
 ) -> list[str]:
     """Construct an H.264 yuv420p FFmpeg command with optional audio and burned-in captions."""
     cmd = [
@@ -67,18 +143,24 @@ def build_video_encode_command(
         cmd.extend(["-i", audio_path, "-shortest"])
     if subtitles_path:
         cmd.extend(["-vf", format_ffmpeg_subtitle_filter(subtitles_path, aspect=aspect, margin_v=subtitle_margin)])
-    cmd.extend(
-        [
-            "-c:v",
-            "libx264",
-            "-preset",
-            "slow",
-            "-crf",
-            str(crf),
-            "-pix_fmt",
-            "yuv420p",
-        ]
-    )
+
+    enc_key = encoder.lower().strip()
+    if enc_key == "auto":
+        codec = probe_video_encoder("auto")
+    elif enc_key in ("nvenc", "h264_nvenc"):
+        codec = "h264_nvenc"
+    elif enc_key in ("x264", "libx264"):
+        codec = "libx264"
+    elif enc_key in _ENCODER_ARGS:
+        codec = enc_key
+    else:
+        raise ValueError(f"Unsupported encoder {encoder!r}; expected auto, nvenc, or x264")
+
+    if codec == "libx264":
+        v_args = ["-c:v", "libx264", "-preset", "slow", "-crf", str(crf)]
+    else:
+        v_args = list(_ENCODER_ARGS[codec])
+    cmd.extend([*v_args, "-pix_fmt", "yuv420p"])
     if audio_path:
         cmd.extend(["-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
     else:
@@ -290,9 +372,16 @@ def main() -> None:
     parser.add_argument("--storyboard", default=None, help="Optional story.json to auto-mix stems, captions, fps, aspect")
     parser.add_argument("--fps", type=int, default=None)
     parser.add_argument("--audio", default=None, help="Optional WAV/MP3 audio mix to normalize")
+    parser.add_argument("--bgm", default=None, help="Optional drop-in BGM track (.mp3/.wav/.ogg) mixed under stems")
     parser.add_argument("--subtitles", default=None, help="Optional .srt or .ass captions to burn in")
     parser.add_argument("--aspect", choices=("16:9", "9:16"), default=None)
     parser.add_argument("--subtitle-margin", type=int, default=None)
+    parser.add_argument(
+        "--encoder",
+        choices=("auto", "nvenc", "x264"),
+        default="auto",
+        help="Video encoder: auto probes NVENC/QSV/AMF/VideoToolbox then falls back to libx264",
+    )
     parser.add_argument(
         "--contact-sheet",
         nargs="?",
@@ -334,41 +423,55 @@ def main() -> None:
     temp_mix_wav: pathlib.Path | None = None
     if audio_file is None and sb is not None:
         stems, bgm = collect_storyboard_stems(sb, pathlib.Path(args.storyboard).resolve().parent)
+        if args.bgm:
+            bgm = str(pathlib.Path(args.bgm).resolve())
         if stems or bgm:
             temp_mix_wav = out_mp4.with_name(f"{out_mp4.stem}_mix.wav")
             mix_beat_audio_stems(stems, str(temp_mix_wav), bgm_path=bgm)
             audio_file = str(temp_mix_wav)
+    elif audio_file is not None and args.bgm:
+        temp_mix_wav = out_mp4.with_name(f"{out_mp4.stem}_mix.wav")
+        mix_beat_audio_stems([(audio_file, 0.0)], str(temp_mix_wav), bgm_path=str(pathlib.Path(args.bgm).resolve()))
+        audio_file = str(temp_mix_wav)
 
-    if audio_file:
-        raw_tmp = out_mp4.with_name(f"{out_mp4.stem}_raw.mp4")
-        subprocess.run(
-            build_video_encode_command(
+    def _run_encode(target_mp4: pathlib.Path, aud: str | None) -> None:
+        resolved_enc = probe_video_encoder(args.encoder)
+        cmd = build_video_encode_command(
+            pattern,
+            str(target_mp4),
+            fps=fps,
+            audio_path=aud,
+            subtitles_path=subs,
+            aspect=aspect,
+            subtitle_margin=args.subtitle_margin,
+            encoder=resolved_enc,
+        )
+        res = subprocess.run(cmd)
+        if res.returncode != 0 and resolved_enc != "libx264":
+            print(f"WARN: encoder {resolved_enc} failed; falling back to libx264")
+            fallback_cmd = build_video_encode_command(
                 pattern,
-                str(raw_tmp),
+                str(target_mp4),
                 fps=fps,
-                audio_path=audio_file,
+                audio_path=aud,
                 subtitles_path=subs,
                 aspect=aspect,
                 subtitle_margin=args.subtitle_margin,
-            ),
-            check=True,
-        )
+                encoder="x264",
+            )
+            subprocess.run(fallback_cmd, check=True)
+        elif res.returncode != 0:
+            raise subprocess.CalledProcessError(res.returncode, cmd)
+
+    if audio_file:
+        raw_tmp = out_mp4.with_name(f"{out_mp4.stem}_raw.mp4")
+        _run_encode(raw_tmp, audio_file)
         master_audio_2pass(str(raw_tmp), str(out_mp4), target_lufs=-14.0, true_peak=-1.5)
         raw_tmp.unlink(missing_ok=True)
         if temp_mix_wav is not None:
             temp_mix_wav.unlink(missing_ok=True)
     else:
-        subprocess.run(
-            build_video_encode_command(
-                pattern,
-                str(out_mp4),
-                fps=fps,
-                subtitles_path=subs,
-                aspect=aspect,
-                subtitle_margin=args.subtitle_margin,
-            ),
-            check=True,
-        )
+        _run_encode(out_mp4, None)
 
 
 if __name__ == "__main__":
