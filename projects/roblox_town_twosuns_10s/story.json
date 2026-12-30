@@ -1,0 +1,104 @@
+{
+  "title": "Two Suns (10s Roblox Town Twist)",
+  "aspect": "9:16",
+  "mood": "two_suns_pastel",
+  "style": "roblox_3d",
+  "caption_preset": "roblox_word_pop",
+  "fps": 30,
+  "word_timings_path": "word_timings.json",
+  "extra": {
+    "roblox_town": true,
+    "surface_preset": "soft_matte",
+    "textures_dir": "textures",
+    "twist_at_sec": 6.6,
+    "cry_at_sec": 8.2,
+    "dof_fstop": 2.6,
+    "bloom_strength": 0.16,
+    "ao_compositor_factor": 0.20,
+    "motion_blur_shutter": 0.25
+  },
+  "beats": [
+    {
+      "beat_id": "beat_01_town_glide",
+      "start_sec": 0.0,
+      "end_sec": 2.6,
+      "mood": "two_suns_pastel",
+      "caption": "In this town there are two suns.",
+      "camera": {
+        "preset": "town_establishing_glide",
+        "location": [0.0, -6.2, 3.8],
+        "end_location": [0.0, -3.2, 2.45],
+        "target": [0.0, 22.0, 2.55],
+        "end_target": [0.0, 26.0, 3.2],
+        "lens_mm": 28.0,
+        "end_lens_mm": 33.0
+      }
+    },
+    {
+      "beat_id": "beat_02_mayor_yawn",
+      "start_sec": 2.6,
+      "end_sec": 4.7,
+      "mood": "two_suns_pastel",
+      "caption": "So nobody has moved in years.",
+      "camera": {
+        "preset": "hero_dolly_push",
+        "location": [-0.55, -2.15, 1.88],
+        "end_location": [-0.95, -1.20, 1.72],
+        "target": [-1.45, 0.95, 1.56],
+        "end_target": [-1.45, 0.95, 1.60],
+        "lens_mm": 38.0,
+        "end_lens_mm": 48.0
+      }
+    },
+    {
+      "beat_id": "beat_03_max_baseball",
+      "start_sec": 4.7,
+      "end_sec": 6.6,
+      "mood": "two_suns_pastel",
+      "caption": "Then they suddenly grew huge.",
+      "camera": {
+        "preset": "macro_insert_drift",
+        "location": [1.85, -2.55, 0.48],
+        "end_location": [1.50, -2.05, 0.96],
+        "target": [1.18, -0.78, 0.18],
+        "end_target": [0.92, -0.32, 0.72],
+        "lens_mm": 40.0,
+        "end_lens_mm": 46.0
+      }
+    },
+    {
+      "beat_id": "beat_04_headlights_twist",
+      "start_sec": 6.6,
+      "end_sec": 8.2,
+      "mood": "midnight_headlights",
+      "caption": "They were never suns.",
+      "camera": {
+        "preset": "low_angle_titan",
+        "location": [-0.15, 0.35, 1.15],
+        "end_location": [-0.08, 1.35, 1.22],
+        "target": [0.0, 6.2, 1.72],
+        "end_target": [0.0, 5.8, 1.65],
+        "lens_mm": 24.0,
+        "end_lens_mm": 30.0,
+        "shake_intensity": 0.024
+      }
+    },
+    {
+      "beat_id": "beat_05_crying_tail",
+      "start_sec": 8.2,
+      "end_sec": 10.0,
+      "mood": "midnight_headlights",
+      "caption": "They were headlights.",
+      "camera": {
+        "preset": "crash_zoom_in",
+        "location": [1.38, -2.28, 0.92],
+        "end_location": [1.22, -1.72, 0.94],
+        "target": [0.92, -0.32, 0.78],
+        "end_target": [0.92, -0.32, 0.86],
+        "lens_mm": 38.0,
+        "end_lens_mm": 54.0,
+        "shake_intensity": 0.010
+      }
+    }
+  ]
+}

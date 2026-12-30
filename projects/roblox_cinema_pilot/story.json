@@ -1,0 +1,90 @@
+{
+  "title": "THE LAST KEY (Roblox Cinema 3D)",
+  "aspect": "9:16",
+  "mood": "neon_rooftop",
+  "style": "roblox_3d",
+  "caption_preset": "roblox_cinematic",
+  "fps": 30,
+  "audio_path": "audio/roblox_master_mix.wav",
+  "beats": [
+    {
+      "beat_id": "beat_01_hook_low_angle",
+      "start_sec": 0.0,
+      "end_sec": 2.1,
+      "caption": "ONE KEY OPENS THE VAULT",
+      "camera": {
+        "location": [0.95, -2.55, 0.88],
+        "target": [-0.08, 0.95, 1.48],
+        "lens_mm": 28.0,
+        "end_location": [0.72, -2.18, 0.96],
+        "end_lens_mm": 31.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.005
+      }
+    },
+    {
+      "beat_id": "beat_02_macro_key_grab",
+      "start_sec": 2.1,
+      "end_sec": 4.0,
+      "caption": "EVERYONE FOUGHT FOR IT",
+      "camera": {
+        "location": [0.72, -0.36, 1.16],
+        "target": [-0.06, 0.68, 1.20],
+        "lens_mm": 48.0,
+        "end_location": [0.54, -0.18, 1.18],
+        "end_lens_mm": 54.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.004
+      }
+    },
+    {
+      "beat_id": "beat_03_ots_twist_unlock",
+      "start_sec": 4.0,
+      "end_sec": 5.9,
+      "caption": "WHEN I GRABBED IT",
+      "camera": {
+        "location": [-1.02, -1.16, 1.72],
+        "target": [0.28, 1.85, 1.48],
+        "lens_mm": 38.0,
+        "end_location": [-0.90, -0.96, 1.68],
+        "end_lens_mm": 42.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.006
+      }
+    },
+    {
+      "beat_id": "beat_04_shocked_closeup",
+      "start_sec": 5.9,
+      "end_sec": 7.9,
+      "caption": "NOT KEEPING US OUT",
+      "camera": {
+        "location": [0.02, 0.98, 1.50],
+        "target": [-0.48, -0.34, 1.40],
+        "lens_mm": 48.0,
+        "end_location": [-0.06, 0.78, 1.48],
+        "end_lens_mm": 52.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.007
+      }
+    },
+    {
+      "beat_id": "beat_05_wide_cliffhanger",
+      "start_sec": 7.9,
+      "end_sec": 10.0,
+      "caption": "IT KEPT HIM IN",
+      "camera": {
+        "location": [-0.35, -2.55, 1.24],
+        "target": [0.02, 1.15, 1.42],
+        "lens_mm": 28.0,
+        "end_location": [-0.55, -3.25, 1.38],
+        "end_lens_mm": 25.0,
+        "easing": "BEZIER",
+        "handheld_noise": 0.006
+      }
+    }
+  ],
+  "extra": {
+    "roblox_vault": true,
+    "dof_fstop": 2.4
+  }
+}
