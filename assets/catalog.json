@@ -12,5 +12,1111 @@
     "size_kb": 13.05,
     "tris": 84,
     "vram_warning": null
+  },
+  "characters/superhero/Superhero_Female_FullBody": {
+    "category": "characters",
+    "dims_m": [
+      1.6689,
+      1.7751,
+      0.3027
+    ],
+    "image_count": 7,
+    "mesh_count": 3,
+    "rel_path": "assets/characters/superhero/Superhero_Female_FullBody.gltf",
+    "size_kb": 30.91,
+    "tris": 15060,
+    "vram_warning": null
+  },
+  "characters/superhero/Superhero_Male_FullBody": {
+    "category": "characters",
+    "dims_m": [
+      1.8589,
+      1.8196,
+      0.2915
+    ],
+    "image_count": 7,
+    "mesh_count": 3,
+    "rel_path": "assets/characters/superhero/Superhero_Male_FullBody.gltf",
+    "size_kb": 30.26,
+    "tris": 14318,
+    "vram_warning": null
+  },
+  "cities/building-a": {
+    "category": "cities",
+    "dims_m": [
+      0.8836,
+      1.293,
+      0.94
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-a.glb",
+    "size_kb": 106.38,
+    "tris": 1252,
+    "vram_warning": null
+  },
+  "cities/building-b": {
+    "category": "cities",
+    "dims_m": [
+      0.97,
+      1.293,
+      0.94
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-b.glb",
+    "size_kb": 103.91,
+    "tris": 1276,
+    "vram_warning": null
+  },
+  "cities/building-c": {
+    "category": "cities",
+    "dims_m": [
+      0.8836,
+      0.893,
+      1.09
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-c.glb",
+    "size_kb": 100.38,
+    "tris": 1195,
+    "vram_warning": null
+  },
+  "cities/building-d": {
+    "category": "cities",
+    "dims_m": [
+      0.84,
+      1.293,
+      0.9
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-d.glb",
+    "size_kb": 92.93,
+    "tris": 1100,
+    "vram_warning": null
+  },
+  "cities/building-e": {
+    "category": "cities",
+    "dims_m": [
+      1.64,
+      0.893,
+      1.0079
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-e.glb",
+    "size_kb": 125.2,
+    "tris": 1509,
+    "vram_warning": null
+  },
+  "cities/building-f": {
+    "category": "cities",
+    "dims_m": [
+      0.84,
+      1.693,
+      1.03
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-f.glb",
+    "size_kb": 145.46,
+    "tris": 1794,
+    "vram_warning": null
+  },
+  "cities/building-g": {
+    "category": "cities",
+    "dims_m": [
+      0.97,
+      1.693,
+      0.922
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-g.glb",
+    "size_kb": 162.46,
+    "tris": 2006,
+    "vram_warning": null
+  },
+  "cities/building-h": {
+    "category": "cities",
+    "dims_m": [
+      0.8836,
+      1.293,
+      1.0079
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-h.glb",
+    "size_kb": 124.4,
+    "tris": 1512,
+    "vram_warning": null
+  },
+  "cities/building-i": {
+    "category": "cities",
+    "dims_m": [
+      1.24,
+      1.68,
+      1.302
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-i.glb",
+    "size_kb": 204.81,
+    "tris": 2544,
+    "vram_warning": null
+  },
+  "cities/building-j": {
+    "category": "cities",
+    "dims_m": [
+      2.0836,
+      1.693,
+      1.34
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-j.glb",
+    "size_kb": 430.32,
+    "tris": 5246,
+    "vram_warning": null
+  },
+  "cities/building-k": {
+    "category": "cities",
+    "dims_m": [
+      2.0836,
+      1.47,
+      0.942
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-k.glb",
+    "size_kb": 241.19,
+    "tris": 2960,
+    "vram_warning": null
+  },
+  "cities/building-l": {
+    "category": "cities",
+    "dims_m": [
+      1.37,
+      2.27,
+      1.402
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-l.glb",
+    "size_kb": 283.71,
+    "tris": 3512,
+    "vram_warning": null
+  },
+  "cities/building-m": {
+    "category": "cities",
+    "dims_m": [
+      1.24,
+      3.15,
+      1.242
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-m.glb",
+    "size_kb": 293.95,
+    "tris": 3740,
+    "vram_warning": null
+  },
+  "cities/building-n": {
+    "category": "cities",
+    "dims_m": [
+      2.32,
+      2.48,
+      1.82
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-n.glb",
+    "size_kb": 333.23,
+    "tris": 4350,
+    "vram_warning": null
+  },
+  "cities/building-skyscraper-a": {
+    "category": "cities",
+    "dims_m": [
+      1.36,
+      2.88,
+      1.36
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-skyscraper-a.glb",
+    "size_kb": 108.73,
+    "tris": 1292,
+    "vram_warning": null
+  },
+  "cities/building-skyscraper-b": {
+    "category": "cities",
+    "dims_m": [
+      1.36,
+      4.48,
+      1.36
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-skyscraper-b.glb",
+    "size_kb": 135.23,
+    "tris": 1592,
+    "vram_warning": null
+  },
+  "cities/building-skyscraper-c": {
+    "category": "cities",
+    "dims_m": [
+      1.28,
+      4.08,
+      1.3879
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-skyscraper-c.glb",
+    "size_kb": 146.02,
+    "tris": 1704,
+    "vram_warning": null
+  },
+  "cities/building-skyscraper-d": {
+    "category": "cities",
+    "dims_m": [
+      1.28,
+      5.47,
+      1.3879
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-skyscraper-d.glb",
+    "size_kb": 163.23,
+    "tris": 1892,
+    "vram_warning": null
+  },
+  "cities/building-skyscraper-e": {
+    "category": "cities",
+    "dims_m": [
+      1.295,
+      4.08,
+      1.242
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/building-skyscraper-e.glb",
+    "size_kb": 99.49,
+    "tris": 1156,
+    "vram_warning": null
+  },
+  "cities/detail-awning": {
+    "category": "cities",
+    "dims_m": [
+      0.4,
+      0.4,
+      0.1479
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-awning.glb",
+    "size_kb": 5.4,
+    "tris": 40,
+    "vram_warning": null
+  },
+  "cities/detail-awning-wide": {
+    "category": "cities",
+    "dims_m": [
+      0.8,
+      0.4,
+      0.1479
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-awning-wide.glb",
+    "size_kb": 5.41,
+    "tris": 40,
+    "vram_warning": null
+  },
+  "cities/detail-overhang": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      0.4,
+      0.2
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-overhang.glb",
+    "size_kb": 6.55,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/detail-overhang-wide": {
+    "category": "cities",
+    "dims_m": [
+      1.0,
+      0.4,
+      0.2
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-overhang-wide.glb",
+    "size_kb": 6.56,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/detail-parasol-a": {
+    "category": "cities",
+    "dims_m": [
+      0.3464,
+      0.45,
+      0.4
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-parasol-a.glb",
+    "size_kb": 10.08,
+    "tris": 96,
+    "vram_warning": null
+  },
+  "cities/detail-parasol-b": {
+    "category": "cities",
+    "dims_m": [
+      0.3464,
+      0.45,
+      0.4
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/detail-parasol-b.glb",
+    "size_kb": 11.84,
+    "tris": 120,
+    "vram_warning": null
+  },
+  "cities/driveway_long": {
+    "category": "cities",
+    "dims_m": [
+      0.36,
+      0.01,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/driveway_long.glb",
+    "size_kb": 2.71,
+    "tris": 12,
+    "vram_warning": null
+  },
+  "cities/driveway_short": {
+    "category": "cities",
+    "dims_m": [
+      0.36,
+      0.01,
+      0.2
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/driveway_short.glb",
+    "size_kb": 2.71,
+    "tris": 12,
+    "vram_warning": null
+  },
+  "cities/fence_large": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.265,
+      1.2
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_large.glb",
+    "size_kb": 5.35,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/fence_medium": {
+    "category": "cities",
+    "dims_m": [
+      0.8,
+      0.265,
+      0.8
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_medium.glb",
+    "size_kb": 5.35,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/fence_open": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.165,
+      0.8
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_open.glb",
+    "size_kb": 4.94,
+    "tris": 56,
+    "vram_warning": null
+  },
+  "cities/fence_rectangle": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.265,
+      0.8
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_rectangle.glb",
+    "size_kb": 5.36,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/fence_short": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.265,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_short.glb",
+    "size_kb": 5.35,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/fence_small": {
+    "category": "cities",
+    "dims_m": [
+      0.8,
+      0.265,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_small.glb",
+    "size_kb": 5.35,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/fence_wide": {
+    "category": "cities",
+    "dims_m": [
+      1.6,
+      0.265,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/fence_wide.glb",
+    "size_kb": 5.34,
+    "tris": 64,
+    "vram_warning": null
+  },
+  "cities/house_type01": {
+    "category": "cities",
+    "dims_m": [
+      1.3,
+      0.7375,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type01.glb",
+    "size_kb": 21.55,
+    "tris": 340,
+    "vram_warning": null
+  },
+  "cities/house_type02": {
+    "category": "cities",
+    "dims_m": [
+      1.308,
+      1.1375,
+      1.4059
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type02.glb",
+    "size_kb": 50.07,
+    "tris": 766,
+    "vram_warning": null
+  },
+  "cities/house_type03": {
+    "category": "cities",
+    "dims_m": [
+      1.708,
+      1.1375,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type03.glb",
+    "size_kb": 37.22,
+    "tris": 580,
+    "vram_warning": null
+  },
+  "cities/house_type04": {
+    "category": "cities",
+    "dims_m": [
+      1.2864,
+      0.7375,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type04.glb",
+    "size_kb": 24.76,
+    "tris": 344,
+    "vram_warning": null
+  },
+  "cities/house_type05": {
+    "category": "cities",
+    "dims_m": [
+      1.308,
+      0.7375,
+      1.308
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type05.glb",
+    "size_kb": 27.66,
+    "tris": 381,
+    "vram_warning": null
+  },
+  "cities/house_type06": {
+    "category": "cities",
+    "dims_m": [
+      1.3,
+      1.1375,
+      1.3163
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type06.glb",
+    "size_kb": 48.37,
+    "tris": 776,
+    "vram_warning": null
+  },
+  "cities/house_type07": {
+    "category": "cities",
+    "dims_m": [
+      1.3,
+      0.7375,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type07.glb",
+    "size_kb": 21.94,
+    "tris": 298,
+    "vram_warning": null
+  },
+  "cities/house_type08": {
+    "category": "cities",
+    "dims_m": [
+      1.7364,
+      1.2,
+      1.0059
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type08.glb",
+    "size_kb": 48.04,
+    "tris": 688,
+    "vram_warning": null
+  },
+  "cities/house_type09": {
+    "category": "cities",
+    "dims_m": [
+      1.3,
+      0.8335,
+      0.9163
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type09.glb",
+    "size_kb": 29.38,
+    "tris": 428,
+    "vram_warning": null
+  },
+  "cities/house_type10": {
+    "category": "cities",
+    "dims_m": [
+      1.806,
+      1.1375,
+      1.3979
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type10.glb",
+    "size_kb": 47.24,
+    "tris": 718,
+    "vram_warning": null
+  },
+  "cities/house_type11": {
+    "category": "cities",
+    "dims_m": [
+      1.258,
+      1.1375,
+      1.0864
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type11.glb",
+    "size_kb": 32.54,
+    "tris": 470,
+    "vram_warning": null
+  },
+  "cities/house_type12": {
+    "category": "cities",
+    "dims_m": [
+      1.3,
+      1.1375,
+      1.0059
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type12.glb",
+    "size_kb": 40.57,
+    "tris": 630,
+    "vram_warning": null
+  },
+  "cities/house_type13": {
+    "category": "cities",
+    "dims_m": [
+      1.35,
+      1.0,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type13.glb",
+    "size_kb": 37.84,
+    "tris": 576,
+    "vram_warning": null
+  },
+  "cities/house_type14": {
+    "category": "cities",
+    "dims_m": [
+      1.3081,
+      1.0335,
+      0.9163
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type14.glb",
+    "size_kb": 31.84,
+    "tris": 442,
+    "vram_warning": null
+  },
+  "cities/house_type15": {
+    "category": "cities",
+    "dims_m": [
+      0.9042,
+      1.1496,
+      0.9
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type15.glb",
+    "size_kb": 23.01,
+    "tris": 316,
+    "vram_warning": null
+  },
+  "cities/house_type16": {
+    "category": "cities",
+    "dims_m": [
+      0.916,
+      1.1375,
+      0.9
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type16.glb",
+    "size_kb": 25.94,
+    "tris": 346,
+    "vram_warning": null
+  },
+  "cities/house_type17": {
+    "category": "cities",
+    "dims_m": [
+      1.406,
+      1.1375,
+      1.1081
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type17.glb",
+    "size_kb": 39.0,
+    "tris": 572,
+    "vram_warning": null
+  },
+  "cities/house_type18": {
+    "category": "cities",
+    "dims_m": [
+      1.25,
+      1.1375,
+      0.916
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type18.glb",
+    "size_kb": 31.8,
+    "tris": 496,
+    "vram_warning": null
+  },
+  "cities/house_type19": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.85,
+      0.81
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type19.glb",
+    "size_kb": 25.5,
+    "tris": 398,
+    "vram_warning": null
+  },
+  "cities/house_type20": {
+    "category": "cities",
+    "dims_m": [
+      1.2,
+      0.85,
+      0.81
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type20.glb",
+    "size_kb": 28.03,
+    "tris": 460,
+    "vram_warning": null
+  },
+  "cities/house_type21": {
+    "category": "cities",
+    "dims_m": [
+      0.8581,
+      1.0335,
+      0.9
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/house_type21.glb",
+    "size_kb": 23.37,
+    "tris": 400,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-a": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.0,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-a.glb",
+    "size_kb": 14.0,
+    "tris": 188,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-b": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.225,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-b.glb",
+    "size_kb": 15.95,
+    "tris": 200,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-c": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.25,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-c.glb",
+    "size_kb": 12.0,
+    "tris": 142,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-d": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.75,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-d.glb",
+    "size_kb": 8.51,
+    "tris": 106,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-e": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.8,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-e.glb",
+    "size_kb": 8.05,
+    "tris": 96,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-f": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.0,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-f.glb",
+    "size_kb": 6.77,
+    "tris": 88,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-g": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.0,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-g.glb",
+    "size_kb": 15.94,
+    "tris": 200,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-h": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      2.1,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-h.glb",
+    "size_kb": 26.18,
+    "tris": 378,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-i": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.775,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-i.glb",
+    "size_kb": 11.49,
+    "tris": 152,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-j": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.75,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-j.glb",
+    "size_kb": 16.02,
+    "tris": 188,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-k": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.55,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-k.glb",
+    "size_kb": 7.38,
+    "tris": 86,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-l": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.85,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-l.glb",
+    "size_kb": 11.84,
+    "tris": 150,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-m": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      1.975,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-m.glb",
+    "size_kb": 14.76,
+    "tris": 188,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-n": {
+    "category": "cities",
+    "dims_m": [
+      0.5,
+      0.7,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-n.glb",
+    "size_kb": 5.77,
+    "tris": 62,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-wide-a": {
+    "category": "cities",
+    "dims_m": [
+      1.0,
+      1.1,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-wide-a.glb",
+    "size_kb": 12.44,
+    "tris": 156,
+    "vram_warning": null
+  },
+  "cities/low-detail-building-wide-b": {
+    "category": "cities",
+    "dims_m": [
+      1.0,
+      1.15,
+      0.5
+    ],
+    "image_count": 1,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/low-detail-building-wide-b.glb",
+    "size_kb": 18.3,
+    "tris": 246,
+    "vram_warning": null
+  },
+  "cities/path_long": {
+    "category": "cities",
+    "dims_m": [
+      0.2,
+      0.01,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/path_long.glb",
+    "size_kb": 2.69,
+    "tris": 12,
+    "vram_warning": null
+  },
+  "cities/path_short": {
+    "category": "cities",
+    "dims_m": [
+      0.2,
+      0.01,
+      0.2
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/path_short.glb",
+    "size_kb": 2.69,
+    "tris": 12,
+    "vram_warning": null
+  },
+  "cities/path_tilesLong": {
+    "category": "cities",
+    "dims_m": [
+      0.14,
+      0.01,
+      0.4
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/path_tilesLong.glb",
+    "size_kb": 6.54,
+    "tris": 76,
+    "vram_warning": null
+  },
+  "cities/path_tilesShort": {
+    "category": "cities",
+    "dims_m": [
+      0.14,
+      0.01,
+      0.2
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/path_tilesShort.glb",
+    "size_kb": 4.66,
+    "tris": 44,
+    "vram_warning": null
+  },
+  "cities/tree_large": {
+    "category": "cities",
+    "dims_m": [
+      0.2104,
+      0.767,
+      0.243
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/tree_large.glb",
+    "size_kb": 5.03,
+    "tris": 48,
+    "vram_warning": null
+  },
+  "cities/tree_small": {
+    "category": "cities",
+    "dims_m": [
+      0.2104,
+      0.567,
+      0.243
+    ],
+    "image_count": 0,
+    "mesh_count": 1,
+    "rel_path": "assets/cities/tree_small.glb",
+    "size_kb": 5.02,
+    "tris": 48,
+    "vram_warning": null
   }
 }

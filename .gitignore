@@ -43,3 +43,4 @@ CLUSTER_DECISION_MATRIX_FOR_NEON4.md
 PROJECT_AUDIT_BUNDLE*.txt
 NEON_FULL_AUDIT_BUNDLE*.txt
 audit_for_neon/
+assets/**/*.bin
