@@ -1,0 +1,16 @@
+{
+  "characters/demo_bot": {
+    "category": "characters",
+    "dims_m": [
+      1.1097,
+      1.92,
+      0.44
+    ],
+    "image_count": 0,
+    "mesh_count": 7,
+    "rel_path": "assets/characters/demo_bot.glb",
+    "size_kb": 13.05,
+    "tris": 84,
+    "vram_warning": null
+  }
+}
